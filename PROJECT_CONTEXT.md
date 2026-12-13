@@ -1,5 +1,5 @@
 # ChessPall — Plan & Project Context
-_Last updated: 2026-12-12 · Status: planning, no code yet_
+_Last updated: 2026-12-13 · Status: planning, no code yet_
 
 ---
 
@@ -159,7 +159,7 @@ CChessPall                         ← git repo root
 │  │  └─ RootView.swift             ← NavigationSplitView + sidebar
 │  ├─ Features/
 │  │  ├─ Today/        TodayView, TodayViewModel
-│  │  ├─ Games/        GamesListView, GamesListViewModel, ImportSheet
+│  │  ├─ Games/        GamesListView, GamesListViewModel, ImportSheet (paste PGN in M1; usernames in M2)
 │  │  ├─ Review/       ReviewView, ReviewViewModel, MoveListView, EvalGraphView,
 │  │  │                KeyMomentsView, ClockGraphView, ReviewSummaryView
 │  │  ├─ Train/        TrainHomeView, SessionView, SessionViewModel, PuzzleView,
@@ -172,7 +172,7 @@ CChessPall                         ← git repo root
 │  │  ├─ ClassificationBadge.swift
 │  │  └─ CoachBubble.swift
 │  ├─ Core/
-│  │  ├─ Chess/        PGNLoader, ClockParser, Material, AttackMap, SEE, PositionHash
+│  │  ├─ Chess/        PGNLoader, LoadedGame, ClockParser, Material, AttackMap, SEE, PositionHash
 │  │  ├─ Engine/       UCIEngine (actor), UCIParser, EngineScore, EngineLine
 │  │  ├─ Analysis/     GameAnalyzer, WinProbability, Accuracy, MoveClassifier,
 │  │  │                PhaseDetector, ClockAnalyzer, KeyMoments, BookDetector
@@ -572,10 +572,10 @@ Nothing else goes on this screen.
 
 Each milestone ends with something you can run.
 
-- [ ] **M0 Setup:** Xcode project (§11), git repo, folder groups, this file committed, Stockfish binary launching and replying `uciok`.
-- [ ] **M1 Board + PGN viewer:** add the ChessKit package, `BoardView`, move list, paste PGN, step through moves, flip.
+- [x] **M0 Setup:** Xcode project (§11), git repo, folder groups, this file committed.
+- [x] **M1 Board + PGN viewer:** add the ChessKit package, `BoardView`, move list, paste PGN, step through moves, flip.
 - [ ] **M2 Import:** `ChessComClient`, `LichessClient`, `ImportService`, SwiftData models, games list with filters, dedupe, incremental sync.
-- [ ] **M3 Engine + review core:** `UCIEngine`, `GameAnalyzer` (pass 1), Win%, accuracy, EP table labels, eval bar + graph, best-move arrow, Show best/Show moves, `AnalysisQueue`.
+- [ ] **M3 Engine + review core:** Stockfish binary added (Copy Files phase), launches and replies `uciok`, `UCIEngine`, `GameAnalyzer` (pass 1), Win%, accuracy, EP table labels, eval bar + graph, best-move arrow, Show best/Show moves, `AnalysisQueue`.
   _Done when:_ a 40-move blitz game analyzes in < 40 s and the labels look sensible.
 - [ ] **M4 Review polish:** Forced/Book/Great/Miss, key moments, phases, clock parsing + clock graph, summary panel, `TemplateExplainer` coach bubble, Retry.
 - [ ] **M5 Tactics:** attack map, SEE, detectors (hanging, fork, pin, skewer, discovered, mate, back-rank), `TacticTagger`, unit tests from puzzle fixtures (≥ 90% match on fixtures).
@@ -656,8 +656,13 @@ Secrets.xcconfig
 | 2026-12-12 | macOS 26+, no sandbox, Stockfish via Process | FM needs 26; simplest engine integration |
 | 2026-12-12 | LLM only rewords engine/code facts | Accuracy; small on-device model |
 | 2026-12-12 | Lichess puzzle DB (local SQLite) as main puzzle source | Free, offline, theme-tagged, CC0 |
+| 2026-12-13 | App named ChessPall | — |
+| 2026-12-13 | Stockfish setup moved M0 → M3 | Not needed until engine work |
+| 2026-12-13 | Template SwiftData Item removed; ModelContainer returns in M2 | Clean start |
 
 ### 12.4 Status log
 | Date | Milestone | Done | Next | Notes |
 |---|---|---|---|---|
 | 2026-12-12 | — | Plan written | M0 setup | |
+| 2026-12-13 | M0 | Xcode project + private GitHub repo linked | M1 | gh CLI used for remote |
+| 2026-12-13 | M1 | Board, move list, paste/drop PGN, flip, keyboard nav | M2 Import | PGNLoader strips result token + collapses blank lines (ChessKit parser quirks) |

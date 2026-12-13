@@ -6,6 +6,10 @@
 	objectVersion = 110;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		92A94B4A30CEF580004AD542 /* ChessKit in Frameworks */ = {isa = PBXBuildFile; productRef = 92A94B4930CEF580004AD542 /* ChessKit */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		92D0655430CEEF8100CFC6E3 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -51,6 +55,7 @@
 		92D0654130CEEF8100CFC6E3 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
+				92A94B4A30CEF580004AD542 /* ChessKit in Frameworks */,
 			);
 		};
 		92D0655030CEEF8100CFC6E3 /* Frameworks */ = {
@@ -66,12 +71,20 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		92A94B4830CEF580004AD542 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		92D0653B30CEEF8100CFC6E3 = {
 			isa = PBXGroup;
 			children = (
 				92D0654630CEEF8100CFC6E3 /* ChessPall */,
 				92D0655630CEEF8100CFC6E3 /* ChessPallTests */,
 				92D0656030CEEF8100CFC6E3 /* ChessPallUITests */,
+				92A94B4830CEF580004AD542 /* Frameworks */,
 				92D0654530CEEF8100CFC6E3 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -103,6 +116,9 @@
 				92D0654630CEEF8100CFC6E3 /* ChessPall */,
 			);
 			name = ChessPall;
+			packageProductDependencies = (
+				92A94B4930CEF580004AD542 /* ChessKit */,
+			);
 			productName = ChessPall;
 			productReference = 92D0654430CEEF8100CFC6E3 /* ChessPall.app */;
 			productType = "com.apple.product-type.application";
@@ -181,6 +197,9 @@
 			);
 			mainGroup = 92D0653B30CEEF8100CFC6E3;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				92A94B2130CEF2FB004AD542 /* XCRemoteSwiftPackageReference "chesskit-swift" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 92D0654530CEEF8100CFC6E3 /* Products */;
 			projectDirPath = "";
@@ -569,6 +588,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		92A94B2130CEF2FB004AD542 /* XCRemoteSwiftPackageReference "chesskit-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/chesskit-studio/chesskit-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.17.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		92A94B4930CEF580004AD542 /* ChessKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 92A94B2130CEF2FB004AD542 /* XCRemoteSwiftPackageReference "chesskit-swift" */;
+			productName = ChessKit;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 92D0653C30CEEF8100CFC6E3 /* Project object */;
 	validationLevel = 1;
