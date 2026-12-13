@@ -1,5 +1,5 @@
 # ChessPall — Plan & Project Context
-_Last updated: 2026-12-13 · Status: planning, no code yet_
+_Last updated: 2026-12-13 · Status: M1 done, next M2_
 
 ---
 
@@ -159,7 +159,7 @@ CChessPall                         ← git repo root
 │  │  └─ RootView.swift             ← NavigationSplitView + sidebar
 │  ├─ Features/
 │  │  ├─ Today/        TodayView, TodayViewModel
-│  │  ├─ Games/        GamesListView, GamesListViewModel, ImportSheet (paste PGN in M1; usernames in M2) (paste PGN in M1; usernames in M2)
+│  │  ├─ Games/        GamesListView, GamesListViewModel, ImportSheet (paste PGN in M1; usernames in M2)
 │  │  ├─ Review/       ReviewView, ReviewViewModel, MoveListView, EvalGraphView,
 │  │  │                KeyMomentsView, ClockGraphView, ReviewSummaryView
 │  │  ├─ Train/        TrainHomeView, SessionView, SessionViewModel, PuzzleView,
@@ -659,15 +659,10 @@ Secrets.xcconfig
 | 2026-12-13 | App named ChessPall | — |
 | 2026-12-13 | Stockfish setup moved M0 → M3 | Not needed until engine work |
 | 2026-12-13 | Template SwiftData Item removed; ModelContainer returns in M2 | Clean start |
-| 2026-12-13 | App named ChessPall | — |
-| 2026-12-13 | Stockfish setup moved M0 → M3 | Not needed until engine work |
-| 2026-12-13 | Template SwiftData Item removed; ModelContainer returns in M2 | Clean start |
 
 ### 12.4 Status log
 | Date | Milestone | Done | Next | Notes |
 |---|---|---|---|---|
 | 2026-12-12 | — | Plan written | M0 setup | |
-| 2026-12-13 | M0 | Xcode project + private GitHub repo linked | M1 | gh CLI used for remote |
-| 2026-12-13 | M1 | Board, move list, paste/drop PGN, flip, keyboard nav | M2 Import | PGNLoader strips result token + collapses blank lines (ChessKit parser quirks) |
 | 2026-12-13 | M0 | Xcode project + private GitHub repo linked | M1 | gh CLI used for remote |
 | 2026-12-13 | M1 | Board, move list, paste/drop PGN, flip, keyboard nav | M2 Import | PGNLoader strips result token + collapses blank lines (ChessKit parser quirks) |
