@@ -1,5 +1,5 @@
 # ChessPall — Plan & Project Context
-_Last updated: 2026-12-13 · Status: M1 done, next M2_
+_Last updated: 2026-12-13 · Status: M2 done, next M3_
 
 ---
 
@@ -220,6 +220,7 @@ CChessPall                         ← git repo root
     var myColor: String                     // white | black
     var result: String                      // 1-0, 0-1, 1/2-1/2
     var timeControl: String                 // "300+2"
+    var rated: Bool; var myRating: Int?; var oppRating: Int?   // added in M2
     var timeClass: String                   // bullet/blitz/rapid/daily/classical
     var playedAt: Date
     var openingName: String?
@@ -267,7 +268,7 @@ Settings (usernames, depth, threads, board theme) go in `@AppStorage`. The Liche
 - Rules: send requests **one at a time** with a `User-Agent` that includes your contact email. Back off on HTTP 429. **Cache:** past months never change, so after the first import only re-fetch the current month and any new ones.
 
 ### 5.2 Lichess games
-- `GET https://lichess.org/api/games/user/{user}?since={ms}&clocks=true&evals=true&opening=true&accuracy=true&division=true` with header `Accept: application/x-ndjson`.
+- `GET https://lichess.org/api/games/user/{user}?since={ms}&clocks=true&evals=true&opening=true&accuracy=true&division=true&pgnInJson=true&perfType=bullet,blitz,rapid,classical,correspondence` with header `Accept: application/x-ndjson`.
 - It streams one JSON game per line. Read it with `URLSession.bytes(for:)` then `.lines`.
 - `division=true` gives Lichess's phase split for free. `evals` and `accuracy` only exist if the game was analyzed on Lichess. You re-analyze locally anyway, so use them only as a fallback.
 - Incremental sync: `since = last imported game time + 1`.
@@ -574,7 +575,7 @@ Each milestone ends with something you can run.
 
 - [x] **M0 Setup:** Xcode project (§11), git repo, folder groups, this file committed.
 - [x] **M1 Board + PGN viewer:** add the ChessKit package, `BoardView`, move list, paste PGN, step through moves, flip.
-- [ ] **M2 Import:** `ChessComClient`, `LichessClient`, `ImportService`, SwiftData models, games list with filters, dedupe, incremental sync.
+- [x] **M2 Import:** `ChessComClient`, `LichessClient`, `ImportService`, SwiftData models, games list with filters, dedupe, incremental sync.
 - [ ] **M3 Engine + review core:** Stockfish binary added (Copy Files phase), launches and replies `uciok`, `UCIEngine`, `GameAnalyzer` (pass 1), Win%, accuracy, EP table labels, eval bar + graph, best-move arrow, Show best/Show moves, `AnalysisQueue`.
   _Done when:_ a 40-move blitz game analyzes in < 40 s and the labels look sensible.
 - [ ] **M4 Review polish:** Forced/Book/Great/Miss, key moments, phases, clock parsing + clock graph, summary panel, `TemplateExplainer` coach bubble, Retry.
@@ -659,6 +660,9 @@ Secrets.xcconfig
 | 2026-12-13 | App named ChessPall | — |
 | 2026-12-13 | Stockfish setup moved M0 → M3 | Not needed until engine work |
 | 2026-12-13 | Template SwiftData Item removed; ModelContainer returns in M2 | Clean start |
+| 2026-12-13 | SwiftData store at ~/Library/Application Support/ChessPall/ChessPall.store | Outside repo, app-specific |
+| 2026-12-13 | GameRecord gains rated, myRating, oppRating | Rated filter + rating context for plan |
+| 2026-12-13 | Lichess token + KeychainStore deferred to v1 | Not needed for public game export |
 
 ### 12.4 Status log
 | Date | Milestone | Done | Next | Notes |
@@ -666,3 +670,4 @@ Secrets.xcconfig
 | 2026-12-12 | — | Plan written | M0 setup | |
 | 2026-12-13 | M0 | Xcode project + private GitHub repo linked | M1 | gh CLI used for remote |
 | 2026-12-13 | M1 | Board, move list, paste/drop PGN, flip, keyboard nav | M2 Import | PGNLoader strips result token + collapses blank lines (ChessKit parser quirks) |
+| 2026-12-13 | M2 | Chess.com + Lichess sync, SwiftData GameRecord, games list + filters, dedupe, incremental, Settings | M3 Engine | Paste/drop PGN moved to Games list |

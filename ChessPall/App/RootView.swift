@@ -28,7 +28,9 @@ struct RootView: View {
         } detail: {
             switch selection {
             case .games:
-                ReviewView()
+                GamesListView()
+            case .settings:
+                SettingsView()
             case let item?:
                 ContentUnavailableView(item.title, systemImage: item.systemImage,
                                        description: Text("Coming in a later milestone."))

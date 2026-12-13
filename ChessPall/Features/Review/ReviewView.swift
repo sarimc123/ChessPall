@@ -1,8 +1,9 @@
 import SwiftUI
 
 struct ReviewView: View {
+    let pgn: String
+    var startFlipped = false
     @State private var viewModel = ReviewViewModel()
-    @State private var showingImport = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -10,23 +11,15 @@ struct ReviewView: View {
                       lastMove: viewModel.lastMove,
                       isFlipped: viewModel.isFlipped)
                 .padding(16)
-                .frame(minWidth: 420, minHeight: 420)
+                .frame(minWidth: 360, minHeight: 360)
             Divider()
-            sidePanel.frame(width: 280)
+            sidePanel.frame(width: 260)
         }
-        .navigationTitle(title)
         .toolbar { navigationButtons }
-        .sheet(isPresented: $showingImport) { ImportSheet(viewModel: viewModel) }
-        .dropDestination(for: URL.self) { urls, _ in
-            guard let url = urls.first else { return false }
-            viewModel.load(fileURL: url)
-            return true
+        .task {
+            viewModel.load(pgn: pgn)
+            if viewModel.isFlipped != startFlipped { viewModel.flip() }
         }
-    }
-
-    private var title: String {
-        guard let game = viewModel.game else { return "Review" }
-        return "\(name(game.white, "White")) vs \(name(game.black, "Black"))"
     }
 
     private var sidePanel: some View {
@@ -39,21 +32,17 @@ struct ReviewView: View {
                 .padding(12)
                 Divider()
                 MoveListView(game: game, currentPly: viewModel.ply) { viewModel.go(to: $0) }
-            } else {
-                ContentUnavailableView("No game loaded", systemImage: "checkerboard.rectangle",
-                                       description: Text("Paste a PGN (⇧⌘V) or drop a .pgn file here."))
             }
-            if let message = viewModel.errorMessage, !showingImport {
+            if let message = viewModel.errorMessage {
                 Text(message).foregroundStyle(.red).font(.callout).padding(12)
             }
+            Spacer(minLength: 0)
         }
     }
 
     @ToolbarContentBuilder
     private var navigationButtons: some ToolbarContent {
         ToolbarItemGroup {
-            Button("Paste PGN", systemImage: "doc.on.clipboard") { showingImport = true }
-                .keyboardShortcut("v", modifiers: [.command, .shift])
             Button("Flip Board", systemImage: "arrow.up.arrow.down") { viewModel.flip() }
                 .keyboardShortcut("f", modifiers: [])
             Button("First", systemImage: "backward.end") { viewModel.first() }

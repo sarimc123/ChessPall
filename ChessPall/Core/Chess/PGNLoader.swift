@@ -51,6 +51,16 @@ nonisolated enum PGNLoader {
                           moves: moves, indices: indices)
     }
 
+    /// Reads `[Key "Value"]` header tags without parsing the moves.
+    static func tags(in text: String) -> [String: String] {
+        var tags: [String: String] = [:]
+        for match in text.matches(of: #/\[(\w+)\s+"([^"]*)"\]/#) {
+            let key = String(match.1)
+            if tags[key] == nil { tags[key] = String(match.2) }
+        }
+        return tags
+    }
+
     /// Unifies line endings and collapses repeated blank lines
     /// (ChessKit rejects more than one blank line between tags and moves).
     private static func normalized(_ text: String) -> String {
