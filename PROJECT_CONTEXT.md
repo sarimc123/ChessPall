@@ -1,0 +1,663 @@
+# ChessPall — Plan & Project Context
+_Last updated: 2026-12-12 · Status: planning, no code yet_
+
+---
+
+## 0. How to use this file
+
+- This file lives at the repo root as `PROJECT_CONTEXT.md` and gets committed with the code.
+- **Starting any AI chat:** paste this file first, then the code files you're working on, then the task. Template:
+
+```
+I'm building a personal macOS chess review app. PROJECT_CONTEXT.md is below, then the files I'm working on.
+Task: <what I want, e.g. "Build M3: UCIEngine.swift + GameAnalyzer.swift">
+Rules: follow the folder map + hard rules in the context file. Say which file each code block goes in.
+Give full contents for new files and minimal diffs for edits. Flag anything that should update PROJECT_CONTEXT.md.
+```
+
+- **End of every work session:** update §12 Status log (what's done, what's next, any decisions made).
+
+---
+
+## 1. Project context (read this first)
+
+**What it is:** A personal macOS app. It pulls my games from Chess.com and Lichess and reviews them with local Stockfish, with Chess.com-style move labels, accuracy and coach text. It finds my recurring weaknesses across games, builds a weekly plan, and runs short training sessions from that plan: puzzles from my own mistakes, Lichess theme puzzles, openings and endgames.
+
+**Stack**
+| Part | Choice |
+|---|---|
+| Platform | macOS 26+ (Apple silicon). Needed for Foundation Models |
+| Language/UI | Swift 6, SwiftUI, Swift Concurrency (async/await, actors) |
+| Storage | SwiftData (games, analysis, plan, progress) + a separate read-only SQLite file (puzzles) |
+| Chess rules/PGN/FEN/SAN | `chesskit-swift` (Swift package, MIT) |
+| Engine | Stockfish 19, run as a child process speaking UCI |
+| Coach text | Templates (always) + Apple Foundation Models (optional, on-device) |
+| Data APIs | Chess.com Published-Data API, Lichess API, Lichess puzzle DB (CC0), Lichess tablebase |
+| Distribution | Built locally in Xcode, not notarized, no App Store, App Sandbox OFF |
+| Version control | GitHub (code only, no personal data or big binaries) |
+
+**Hard rules (for me and any AI writing code):**
+1. **Stockfish and code decide all chess facts.** The LLM only rewords facts it is given. Never ask the LLM which move is best or what the eval is.
+2. Engine work runs off the main thread, in one `actor UCIEngine`. UI never blocks.
+3. Views never call the network or the engine directly. They go View → ViewModel → Service.
+4. One main type per file, files under ~300 lines, names match the folder map in §4.
+5. Scores are stored **from White's point of view**. Convert at the edges only.
+6. No new third-party packages without adding them to this file.
+7. Personal data never goes in git: no game DB, no tokens, no puzzle DB.
+
+**Glossary:** ply = half-move · FEN = position string · UCI = engine protocol / move format (`e2e4`) · SAN = human notation (`Nf3`) · cp = centipawns · PV = engine's best line · Win% / EP = expected points (0–1) · motif = tactic pattern (fork, pin…) · SRS = spaced repetition.
+
+---
+
+## 2. Product principles (keep it from being overwhelming)
+
+1. **One home screen.** The "Today" dashboard always shows one big primary action and at most 2–3 secondary ones.
+2. **Five sidebar items, max:** Today · Games · Train · Progress · Settings.
+3. **Everything flows from one loop:** import → auto-review → weakness profile → weekly plan → today's session → progress. Every feature has to plug into that loop or it gets cut.
+4. **Sessions, not menus.** "Start 20-min session" builds the mix for you: due mistakes, then focus puzzles, then one drill.
+5. **Progressive disclosure.** Engine lines, multi-PV and raw evals hide behind toggles. The default view is the board, coach text and the eval graph.
+6. **Auto, not manual.** New games are imported and analyzed in the background, and the dashboard tells you what's worth looking at.
+
+**Changes from the original idea**
+| Change | Why |
+|---|---|
+| ➕ **"My Mistakes" deck** (your own mistake positions, spaced repetition) | Highest-value training. These are your custom training problems, and they're free. |
+| ➕ **Time/clock analysis** (time trouble, fast blunders) | Clock data is already in both sites' PGNs. |
+| ➕ **"Play it out" vs Stockfish** from a key moment (v2) | Practice converting or defending real positions from your games. |
+| ➕ **Conversion stat** (winning positions not won) | A common, fixable weakness. |
+| 🔁 Free-form "AI coach chat" → **grounded "Explain" text** | The on-device model has a small context and will make up chess. Grounded facts avoid that. |
+| ⏳ Brilliant moves, estimated game rating → v2 | Fun, but little training value and hard to tune. |
+| ⏳ Opening trainer, endgame trainer → after the core loop works | Bigger builds. The core loop delivers value first. |
+| ❌ Cloud sync / accounts | Single-user local app. Use backup export instead. |
+
+---
+
+## 3. Feature list
+
+Priority: **MVP** = first usable app · **v1** = full core loop · **v2** = extras
+
+### 3.1 Import ("pull games")
+| Feature | Priority |
+|---|---|
+| Chess.com import by username (all months, incremental after first run) | MVP |
+| Lichess import by username (streamed, with clocks/evals/opening) | MVP |
+| Paste PGN / drag-drop .pgn file | MVP |
+| Auto-sync on launch + "Sync now" button | v1 |
+| Filters: time class (bullet/blitz/rapid/daily), rated only, date range | v1 |
+| Dedupe by source + game ID | MVP |
+
+### 3.2 Game review (Chess.com-reviewer parity)
+| Feature | Priority |
+|---|---|
+| Board with eval bar, move list, ←/→ navigation, flip | MVP |
+| Eval graph (click to jump) | MVP |
+| Accuracy per player | MVP |
+| Move labels: Best, Excellent, Good, Inaccuracy, Mistake, Blunder, Book, Forced | MVP |
+| Move labels: Great, Miss | v1 |
+| Move label: Brilliant | v2 |
+| Label counts per player (like the review summary table) | MVP |
+| Best-move arrow + "Show best" + "Show moves" (step through best line) | MVP |
+| Key moments list (biggest swings), ↑/↓ to jump | MVP |
+| Coach bubble per move (label + one-line reason) | v1 (templates) → v1.5 (Foundation Models) |
+| "Retry" a mistake inline (find the better move yourself) | v1 |
+| Review as White / Black / both | MVP |
+| Opening name + the move where you left theory | v1 |
+| Phase accuracy (opening / middlegame / endgame) | v1 |
+| Clock graph: time per move, flags blunders under time pressure | v1 |
+| Motif tags on mistakes ("allowed fork", "missed mate in 2") | v1 |
+| Estimated performance rating for the game | v2 |
+| Game summary paragraph (FM-written from stats) | v2 |
+
+### 3.3 Insights + plan
+| Feature | Priority |
+|---|---|
+| Weakness profile over last N games (motifs, phases, time, openings, conversion) | v1 |
+| Weekly plan: top 3 focus areas with concrete daily tasks | v1 |
+| Today dashboard: next action, "continue where you left off", new-game alerts | v1 |
+| Progress page: trends per focus area, accuracy over time | v1 |
+
+### 3.4 Training
+| Feature | Priority |
+|---|---|
+| My Mistakes deck (SRS, from your games) | v1 |
+| Theme puzzles (Lichess DB, filtered by motif + rating) | v1 |
+| Puzzle rating (simple Elo/Glicko-lite) | v1 |
+| New tactics: "Learn" mode for motifs you rarely see (short explanation + easy puzzles, then ramp up) | v2 |
+| Opening trainer: your repertoire tree from your games, drill your lines, SRS on deviations | v2 |
+| Endgame trainer: curated key positions, play vs Stockfish, checked against the tablebase | v2 |
+| Play it out vs Stockfish from any position (limited strength option) | v2 |
+
+---
+
+## 4. Architecture + folder map (where to put what)
+
+### 4.1 Layers
+```
+Features (SwiftUI Views + @Observable ViewModels)
+      │ calls
+Services (network clients, import, background analysis queue, puzzle store)
+      │ uses
+Core (pure Swift logic: chess helpers, engine, analysis, tactics, coach text, plan)
+      │ reads/writes
+Data (SwiftData models + Codable blobs)
+```
+Core has no SwiftUI imports, so it's easy to unit test.
+
+### 4.2 Repo + Xcode folder tree
+```
+CChessPall                         ← git repo root
+├─ PROJECT_CONTEXT.md               ← this file
+├─ README.md                        ← setup steps (Stockfish download, puzzle DB build)
+├─ .gitignore
+├─ Scripts/
+│  └─ build_puzzle_db.py            ← one-time: Lichess puzzle CSV → puzzles.sqlite
+├─ CChessPallxcodeproj
+├─ CChessPall
+│  ├─ App/
+│  │  ├─ CChessPallpp.swift        ← @main, ModelContainer, inject services
+│  │  ├─ AppEnvironment.swift       ← holds shared services (engine, clients, stores)
+│  │  └─ RootView.swift             ← NavigationSplitView + sidebar
+│  ├─ Features/
+│  │  ├─ Today/        TodayView, TodayViewModel
+│  │  ├─ Games/        GamesListView, GamesListViewModel, ImportSheet
+│  │  ├─ Review/       ReviewView, ReviewViewModel, MoveListView, EvalGraphView,
+│  │  │                KeyMomentsView, ClockGraphView, ReviewSummaryView
+│  │  ├─ Train/        TrainHomeView, SessionView, SessionViewModel, PuzzleView,
+│  │  │                MistakeDeckView, OpeningTrainerView (v2), EndgameTrainerView (v2)
+│  │  ├─ Progress/     ProgressView, WeaknessChartView
+│  │  └─ Settings/     SettingsView (usernames, Lichess token, engine depth/threads)
+│  ├─ UI/                            ← reusable components
+│  │  ├─ Board/        BoardView, PieceView, ArrowOverlay, SquareHighlights, BoardTheme
+│  │  ├─ EvalBar.swift
+│  │  ├─ ClassificationBadge.swift
+│  │  └─ CoachBubble.swift
+│  ├─ Core/
+│  │  ├─ Chess/        PGNLoader, ClockParser, Material, AttackMap, SEE, PositionHash
+│  │  ├─ Engine/       UCIEngine (actor), UCIParser, EngineScore, EngineLine
+│  │  ├─ Analysis/     GameAnalyzer, WinProbability, Accuracy, MoveClassifier,
+│  │  │                PhaseDetector, ClockAnalyzer, KeyMoments, BookDetector
+│  │  ├─ Tactics/      Motif (enum), MotifDetector (protocol), HangingPieceDetector,
+│  │  │                ForkDetector, PinDetector, SkewerDetector, DiscoveredAttackDetector,
+│  │  │                MateDetector, BackRankDetector, TacticTagger
+│  │  ├─ Coach/        MoveFacts, Explainer (protocol), TemplateExplainer,
+│  │  │                FMExplainer, ExplanationValidator
+│  │  └─ Plan/         WeaknessProfile, PlanBuilder, SessionBuilder, SpacedRepetition
+│  ├─ Services/
+│  │  ├─ ChessComClient.swift
+│  │  ├─ LichessClient.swift
+│  │  ├─ TablebaseClient.swift
+│  │  ├─ ImportService.swift        ← fetch → parse → dedupe → save
+│  │  ├─ AnalysisQueue.swift        ← background analysis, newest games first
+│  │  ├─ PuzzleStore.swift          ← read-only SQLite queries
+│  │  └─ KeychainStore.swift        ← Lichess token
+│  ├─ Data/
+│  │  ├─ GameRecord.swift
+│  │  ├─ GameAnalysis.swift         ← Codable, stored as Data blob in GameRecord
+│  │  ├─ MistakeCard.swift
+│  │  ├─ PuzzleAttempt.swift
+│  │  ├─ TrainingPlan.swift
+│  │  └─ SessionLog.swift
+│  └─ Resources/
+│     ├─ Assets.xcassets            ← piece images, app icon
+│     ├─ openings.tsv               ← lichess-org/chess-openings (CC0) merged a–e files
+│     └─ endgames.json              ← curated endgame positions (v2)
+│     (stockfish binary added via Copy Files phase, gitignored. See §11)
+└─ CChessPallests/
+   ├─ AccuracyTests.swift
+   ├─ MoveClassifierTests.swift
+   ├─ MotifDetectorTests.swift      ← FEN fixtures (use Lichess puzzles with known themes)
+   ├─ PGNLoaderTests.swift
+   └─ Fixtures/                     ← sample PGNs from both sites
+```
+
+### 4.3 Data models (SwiftData)
+```swift
+@Model final class GameRecord {
+    @Attribute(.unique) var id: String      // "chesscom:123456" / "lichess:abcd1234"
+    var source: String                      // chesscom | lichess | pgn
+    var pgn: String
+    var white: String; var black: String
+    var myColor: String                     // white | black
+    var result: String                      // 1-0, 0-1, 1/2-1/2
+    var timeControl: String                 // "300+2"
+    var timeClass: String                   // bullet/blitz/rapid/daily/classical
+    var playedAt: Date
+    var openingName: String?
+    var analysisStatus: String              // none | queued | done | failed
+    var analysisData: Data?                 // encoded GameAnalysis
+    var myAccuracy: Double?; var oppAccuracy: Double?
+}
+
+struct GameAnalysis: Codable {              // per-ply results
+    var plies: [PlyAnalysis]
+    var phaseStartPlies: [Int]              // [middlegameStart, endgameStart]
+}
+struct PlyAnalysis: Codable {
+    var fenBefore: String
+    var playedUCI: String; var playedSAN: String
+    var bestUCI: String; var bestLineSAN: [String]
+    var evalBefore: EngineScore; var evalAfter: EngineScore   // White POV
+    var secondBestEval: EngineScore?        // MultiPV 2, used for "Great"/only-move
+    var winBefore: Double; var winAfter: Double              // mover POV, 0–100
+    var classification: MoveClass
+    var motifs: [MotifTag]                  // e.g. .allowed(.fork), .missed(.mateIn(2))
+    var clockAfter: Double?; var timeSpent: Double?
+    var coachText: String?                  // cached explanation
+}
+
+@Model final class MistakeCard {            // SRS item
+    var id: UUID; var gameID: String; var ply: Int
+    var fen: String; var solutionUCI: [String]; var motifs: [String]
+    var due: Date; var intervalDays: Int; var ease: Double; var reps: Int; var lapses: Int
+}
+@Model final class PuzzleAttempt { var puzzleID: String; var themes: [String]; var solved: Bool; var firstTry: Bool; var seconds: Double; var date: Date }
+@Model final class TrainingPlan  { var weekStart: Date; var focusData: Data /* [FocusArea] */; var createdAt: Date }
+@Model final class SessionLog    { var date: Date; var minutes: Int; var itemsData: Data; var completed: Bool }
+```
+Settings (usernames, depth, threads, board theme) go in `@AppStorage`. The Lichess token goes in the Keychain.
+
+---
+
+## 5. Data sources + APIs
+
+### 5.1 Chess.com (no key)
+- `GET https://api.chess.com/pub/player/{user}/games/archives` returns a list of monthly archive URLs.
+- `GET {archive URL}` returns that month's games as JSON: `pgn`, `time_class`, `time_control`, `rated`, `white/black {username, rating, result}`, `end_time`, and `accuracies` if the game was reviewed on the site.
+- The PGN has clock comments on every move: `{[%clk 0:04:58.3]}`.
+- Rules: send requests **one at a time** with a `User-Agent` that includes your contact email. Back off on HTTP 429. **Cache:** past months never change, so after the first import only re-fetch the current month and any new ones.
+
+### 5.2 Lichess games
+- `GET https://lichess.org/api/games/user/{user}?since={ms}&clocks=true&evals=true&opening=true&accuracy=true&division=true` with header `Accept: application/x-ndjson`.
+- It streams one JSON game per line. Read it with `URLSession.bytes(for:)` then `.lines`.
+- `division=true` gives Lichess's phase split for free. `evals` and `accuracy` only exist if the game was analyzed on Lichess. You re-analyze locally anyway, so use them only as a fallback.
+- Incremental sync: `since = last imported game time + 1`.
+- Optional personal API token (Settings) for higher rate limits. It's **required** for the opening explorer (§5.4).
+
+### 5.3 Puzzles
+**Primary: the Lichess puzzle database (CC0, free, offline).**
+- Download `lichess_db_puzzle.csv.zst` from database.lichess.org (6M+ puzzles).
+- Columns: `PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags,DailyDate`
+- ⚠️ **Gotcha:** `FEN` is the position *before* the opponent's move. Apply `Moves[0]` first and show the user that position. The solution is `Moves[1...]`, alternating you and the opponent.
+- `Scripts/build_puzzle_db.py` (one-time, run on your Mac):
+  1. `brew install zstd && zstd -d lichess_db_puzzle.csv.zst`
+  2. Filter for quality and size, e.g. `Popularity >= 80`, `NbPlays >= 300`, `RatingDeviation <= 100`.
+  3. Write `puzzles(id, fen, moves, rating, popularity, themes)` + `puzzle_theme(puzzle_id, theme)` with index `(theme, rating)`.
+  4. Output to `~/Library/Application Support/ChChessPalluzzles.sqlite` (gitignored).
+- Query: `SELECT … JOIN puzzle_theme WHERE theme=? AND rating BETWEEN ? AND ? ORDER BY random() LIMIT 10`. Exclude IDs already solved.
+- SQLite access: `import SQLite3` (built into macOS, no dependency) with a tiny wrapper, or add GRDB.swift if you want something nicer.
+
+**Secondary: the Lichess puzzle API (online, no DB needed).**
+- `GET /api/puzzle/daily`, `GET /api/puzzle/next`, `GET /api/puzzle/batch/{angle}`, where angle is a theme like `fork`.
+- `/api/puzzle/dashboard/{days}` needs a token with `puzzle:read`. Only useful if you also solve puzzles on Lichess.
+
+**Your own puzzles:** every Mistake/Blunder/Miss in your games becomes a `MistakeCard`. This is the "custom training problems" piece, and it's usually the best training material you'll have.
+
+**Theme keys to map motifs to** (Lichess names): `hangingPiece, fork, pin, skewer, discoveredAttack, doubleCheck, mateIn1…mateIn5, backRankMate, smotheredMate, trappedPiece, deflection, attraction, clearance, interference, intermezzo, xRayAttack, sacrifice, quietMove, defensiveMove, promotion, advancedPawn, exposedKing, kingsideAttack, attackingF2F7, capturingDefender`. Endgame types: `rookEndgame, pawnEndgame, bishopEndgame, knightEndgame, queenEndgame, queenRookEndgame`. Phases: `opening, middlegame, endgame`.
+
+### 5.4 Openings
+- **Bundle** `lichess-org/chess-openings` TSVs (ECO, name, PGN; CC0). Use them to name openings and detect "Book" moves offline.
+- **Optional:** Lichess opening explorer (`explorer.lichess.ovh`, masters + lichess DB). It now **requires an auth token** and has had outages, so treat it as a nice-to-have and never block on it.
+- Your repertoire = a tree of the positions from your own games (by position hash), with frequency and score per move.
+
+### 5.5 Endgames
+- Lichess tablebase: `GET https://tablebase.lichess.ovh/standard?fen={FEN}` (≤7 pieces) returns win/draw/loss and the best moves. Use it in the endgame trainer and to judge endgame mistakes exactly.
+
+### 5.6 Stockfish
+- Stockfish 19 (Sept 2026). The macOS download from stockfishchess.org is a universal binary that auto-detects CPU features.
+- License is GPLv3. That's fine for personal use. If you ever share the app, include the license and a link to the source.
+
+---
+
+## 6. Analysis engine
+
+### 6.1 Running Stockfish (UCI over pipes)
+**Recommended: run the official binary with `Process`.** The app is not sandboxed, so this is simple, and you can upgrade Stockfish by swapping a file.
+- Xcode: Build Phases → **Copy Files** → Destination **Executables** → add `stockfish` → check **Code Sign On Copy**.
+- Find it at runtime with `Bundle.main.url(forAuxiliaryExecutable: "stockfish")`.
+
+**Alternative:** the `chesskit-engine` Swift package. It wraps Stockfish/Lc0 as a library with an async/await API (v0.7.0). You must add the NNUE network files to the app bundle yourself, and it can lag behind new Stockfish releases.
+
+**UCI conversation:**
+```
+→ uci                         ← id … / uciok
+→ setoption name Threads value 6      (≈ performance cores)
+→ setoption name Hash value 256
+→ setoption name MultiPV value 2      (need 2nd-best line for Great/only-move)
+→ isready                     ← readyok
+→ ucinewgame
+→ position fen <FEN>
+→ go depth 18                 ← info depth 18 multipv 1 score cp 34 … pv e2e4 e7e5 …
+                              ← bestmove e2e4
+```
+
+**Engine API to build:**
+```swift
+enum EngineScore: Codable { case cp(Int), mate(Int) }       // store White POV
+struct EngineLine { let multipv: Int; let score: EngineScore; let pv: [String] }
+
+actor UCIEngine {
+    func start() async throws
+    func analyze(fen: String, depth: Int, multiPV: Int) async throws -> [EngineLine]
+    func stop() async
+    func shutdown() async
+}
+```
+- ⚠️ Stockfish reports scores **from the side to move**. Flip to White POV when Black is to move.
+- Read stdout with `FileHandle.bytes.lines`. Parse the last `info … multipv N` line per N before `bestmove`.
+
+**Speed budget (estimates, tune on your Mac):**
+- Pass 1: every position at about depth 16–18 / 200 ms. A 40-move game is ~80 positions, so roughly 15–30 s per game.
+- Pass 2: re-check candidate mistakes and key moments at depth 22+.
+- Cache results by FEN, since opening positions repeat across games.
+- `AnalysisQueue` analyzes newest games first in the background. Default cap is the last 100 games, with "analyze older" as an opt-in.
+
+### 6.2 Win% and accuracy (Lichess formulas)
+```
+Win%(cp)      = 50 + 50 * (2 / (1 + exp(-0.00368208 * cp)) - 1)      // cp from mover POV
+MoveAccuracy  = 103.1668 * exp(-0.04354 * (winBefore - winAfter)) - 3.1669   // clamp 0…100
+```
+- Mate scores: convert to a big cp (e.g. ±(1000 − 10·plies)) before the formula, or treat them as Win% 100/0.
+- Game accuracy, v1: average of the move accuracies. v2: copy Lichess's method (a volatility-weighted mean blended with a harmonic mean; see `AccuracyPercent` in the lila repo).
+- Sanity check: a move that drops Win% by 10 points ≈ 64% accuracy; by 20 points ≈ 40%.
+
+### 6.3 Move classification
+Expected-points loss = `(winBefore − winAfter) / 100`, from the mover's POV.
+
+| Label | EP lost |
+|---|---|
+| Best | played = engine top move (≈0.00) |
+| Excellent | ≤ 0.02 |
+| Good | ≤ 0.05 |
+| Inaccuracy | ≤ 0.10 |
+| Mistake | ≤ 0.20 |
+| Blunder | > 0.20 |
+
+These thresholds match Chess.com's published table. Chess.com also scales expected points by player rating. This app uses Lichess's rating-free curve, so labels will sometimes differ from Chess.com. That's expected; aim for useful, not identical.
+
+**Special labels (checked in this order):**
+1. **Forced:** only one legal move. Skip grading.
+2. **Book:** the move sequence is still inside a known opening line (TSV, or explorer masters count ≥ N if you have a token).
+3. **Brilliant (v2):** played move is Best/Excellent, **and** it sacrifices material (a piece worth ≥3 left where SEE < 0 for you), **and** you weren't already winning (EP before < 0.90), **and** you aren't worse after.
+4. **Great:** played move = best, **and** it's the only good move (best EP − 2nd-best EP ≥ 0.10), **or** it changes the outcome band (losing → equal, equal → winning).
+5. **Miss:** the opponent's previous move was a Mistake/Blunder (it opened up ≥ 0.10 EP for you), **and** your move lost ≥ 0.10 of that opportunity, giving most of it back.
+6. Otherwise use the EP table.
+
+- When already winning or lost (EP > 0.97 or < 0.03), don't call a move a Mistake unless it changes the outcome band. That avoids "blunders" while up a queen.
+- **Key moments** = plies with the largest |Δ Win%|, plus every Miss, Blunder and Great.
+
+### 6.4 Tactic / motif detection (the "why")
+For each Inaccuracy/Mistake/Blunder/Miss, run detectors on two lines:
+- **(A) The best line:** what you *missed* → `.missed(.fork)`, `.missed(.mateIn(2))`, `.missed(.freePiece(.rook))`
+- **(B) The opponent's best reply to your move:** what you *allowed* → `.allowed(.fork)`, `.hung(.knight)`, `.allowed(.backRankMate)`
+
+**Building blocks (Core/Chess):** piece values (P1 N3 B3 R5 Q9), attack map (attackers/defenders per square), ray casting for sliders, **SEE** (static exchange evaluation).
+
+| Detector | Rule of thumb |
+|---|---|
+| Hanging piece | After the move, one of your pieces is attacked and SEE < 0 for you. "Missed free piece" = best move is a capture with SEE > 0 that you didn't play. |
+| Fork | The moving piece attacks ≥ 2 enemy targets that are each undefended or worth more than it (king counts). |
+| Pin | A slider attacks piece A with a more valuable piece (or the king = absolute pin) behind it on the same ray. |
+| Skewer | Like a pin, but the more valuable piece is in front and must move, exposing the one behind. |
+| Discovered attack/check | The moved piece unblocks a friendly slider's ray onto a valuable target or the king. |
+| Missed mate | Engine had mate-in-N for you before the move, and after it there is no mate (or a much longer one). Label mateIn1/2/3. |
+| Back-rank | The mating line ends with the king on its back rank, boxed in by its own pawns. |
+| Trapped piece, overloaded defender, deflection, intermezzo | v2 |
+
+- **Reference:** read the `lichess-puzzler` tagger (`cook.py`, AGPL) to see how Lichess defines each theme. Re-implement the *ideas* in Swift; don't copy the code.
+- **Free test data:** Lichess puzzles already have theme tags. Use 20–50 puzzles per theme as unit-test fixtures for each detector.
+
+### 6.5 Clock analysis
+- Parse `[%clk h:mm:ss(.s)]` after each move, and the increment from the `TimeControl` tag (`"300+2"`).
+- `timeSpent = previousClock − clockAfter + increment`
+- Metrics:
+  - % of moves played with < 10% of the starting time
+  - blunder rate in time trouble vs normal
+  - **fast blunders** (< 2 s and a Blunder means impulsive)
+  - **long-think mistakes**
+  - losses on time
+- Feeds the "Time management" weakness in the plan.
+
+### 6.6 Phases
+- Lichess games: use `division` from the API.
+- Chess.com/PGN games: approximate Lichess's divider. The middlegame starts when ≤ 10 minor + major pieces remain (or after leaving book). The endgame starts at ≤ 6 minor + major pieces.
+
+---
+
+## 7. Coach text (Stockfish facts → sentence)
+
+**Pipeline:** `GameAnalyzer` + `TacticTagger` → `MoveFacts` → `Explainer` → cached `coachText`
+
+```swift
+struct MoveFacts: Codable {
+    let actor: String            // "You" / "They" (opponent)
+    let moveSAN: String
+    let label: MoveClass
+    let bestSAN: String
+    let bestLineSAN: [String]    // 3–5 plies
+    let winBefore: Double, winAfter: Double
+    let motifs: [MotifTag]       // with piece names + squares
+    let materialSwing: Int?      // pawns won/lost in best line vs played line
+    let phase: String
+    let secondsLeft: Double?
+}
+protocol Explainer { func explain(_ f: MoveFacts) async -> String? }
+```
+
+**Layer 1: `TemplateExplainer` (always on, instant, deterministic).** About 30 templates keyed by (label, top motif) cover most cases. Examples:
+- Miss + missed free rook → "{Actor} missed a free rook. {best} wins it."
+- Blunder + allowed fork → "{move} lets {reply} fork your {piece1} and {piece2}."
+- Missed mate → "{best} was mate in {n}."
+- Blunder + low clock → add "…with only {s}s left."
+
+**Layer 2: `FMExplainer` (optional, Apple Foundation Models, on-device, free).**
+- Use it for: more natural wording, the longer "why" on key moments, game summary paragraphs, and the weekly plan intro.
+- Don't use it for: picking moves, evaluating positions, or free chat about lines.
+- Limits: the on-device model has a 4,096-token context per session, and it needs Apple Intelligence enabled. Create a fresh session per explanation and send only the compact facts JSON.
+- **Validate** every output: each SAN move or square it mentions must appear in the facts, otherwise fall back to the template.
+- Generate lazily, only for moves the user actually opens, and cache the result in `PlyAnalysis.coachText`.
+
+```swift
+import FoundationModels
+
+@Generable struct CoachLine {
+    @Guide(description: "One or two short sentences for a club player. Use only the given facts.")
+    var text: String
+}
+
+final class FMExplainer: Explainer {
+    static let instructions = """
+    You explain chess moves using ONLY the JSON facts given. Never invent moves, squares, or evaluations.
+    Address the user as "you" and the opponent as "they". Max 2 sentences.
+    """
+    func explain(_ f: MoveFacts) async -> String? {
+        guard case .available = SystemLanguageModel.default.availability else { return nil }
+        let session = LanguageModelSession(instructions: Self.instructions)
+        guard let json = try? String(data: JSONEncoder().encode(f), encoding: .utf8),
+              let r = try? await session.respond(to: "Facts: \(json)", generating: CoachLine.self)
+        else { return nil }
+        return ExplanationValidator.isGrounded(r.content.text, in: f) ? r.content.text : nil
+    }
+}
+```
+**Verdict:** worth it as a light layer on top of templates. No model download and no server. If FM is unavailable, the app is identical except the wording is more repetitive.
+
+---
+
+## 8. Plan engine + dashboard
+
+### 8.1 Weakness profile (`WeaknessProfile`, last 50 analyzed games, recent games weighted more)
+| Signal | Measure |
+|---|---|
+| Per motif (allowed / missed) | occurrences per 100 of your moves + avg EP lost |
+| Hanging pieces | rate per game |
+| Missed mates | count |
+| Phase accuracy | opening / middlegame / endgame vs your overall |
+| Time management | % games with a time-trouble blunder, fast-blunder rate, time losses |
+| Openings | score % and avg eval at move 12, per opening per color |
+| Conversion | games where you reached Win% ≥ 80 but didn't win |
+| Endgames | accuracy by endgame type reached |
+
+**Impact score** = frequency × average EP lost. The top 3 become this week's **focus areas**.
+
+### 8.2 Weekly plan (`PlanBuilder`)
+Each focus area maps to concrete tasks:
+| Focus type | Daily/weekly task |
+|---|---|
+| Tactic motif (e.g. forks) | 10 Lichess puzzles of that theme at your puzzle rating −100…+100, plus due mistake cards with that tag |
+| Hanging pieces | `hangingPiece` puzzles + "blunder check" reminder + mistake cards |
+| Opening | Drill your line 2×/week (v2), plus review the 3 worst games in that opening |
+| Endgame | 3×/week endgame drill (v2) or endgame-theme puzzles (v1) |
+| Time management | Review fast blunders; suggest a longer time control for a week |
+| Conversion | "Play it out" from your winning-but-drawn positions (v2) |
+
+The plan regenerates weekly, or after 10 new analyzed games. The Progress page shows each focus area's rate before vs now.
+
+### 8.3 Session builder (15 / 30 / 45 min)
+1. **Warm-up:** due mistake cards (max 5)
+2. **Main:** focus puzzles (theme puzzles for focus #1, then #2)
+3. **Finish:** one drill or one key-moment review from a recent loss
+
+Each step saves progress, which powers "Continue where you left off."
+
+### 8.4 Spaced repetition (simplified SM-2)
+- Solved first try, fast → interval × ease (ease +0.1). Solved slowly or with a hint → interval × 1.2. Failed → interval = 1 day, ease −0.2 (min 1.3).
+- Starting intervals: 1 → 3 → 7 → 14 → 30 days.
+
+### 8.5 Dashboard ("Today") logic, top to bottom
+1. **Primary card:** "Start today's session (20 min)", or "Continue: Forks 6/10".
+2. **New games card:** "3 new games reviewed · 1 blunder worth seeing" → opens straight to that key moment.
+3. **Focus chips:** the 3 focus areas with trend arrows (↑ improving).
+4. **Small stats:** streak, minutes this week, puzzle rating.
+
+Nothing else goes on this screen.
+
+---
+
+## 9. UI and look
+
+### 9.1 Layout
+- **Root:** `NavigationSplitView`. Sidebar is Today, Games, Train, Progress, Settings.
+- **Review screen:**
+```
+┌───────────────────────────────────────────────┬──────────────────────────┐
+│ ▌                                             │ [icon] f3 is a Miss  -4.6│ ← CoachBubble
+│ ▌ eval        BOARD (square, resizable)       │ They missed a free rook. │
+│ ▌ bar                                         │ [Show moves] [Best] [Retry]
+│ ▌                                             ├──────────────────────────┤
+│                                               │ Move list w/ badges      │
+│                                               │ 12. Nf3 ✓   Bxe1 ✕ …     │
+├───────────────────────────────────────────────┤──────────────────────────┤
+│ Eval graph (click to jump; dots on mistakes)  │ Summary: accuracy, counts│
+└───────────────────────────────────────────────┴──────────────────────────┘
+```
+- **Keyboard:** ←/→ move · ↑/↓ previous/next key moment · Space plays the best line · F flips · R retries.
+
+### 9.2 Visual style
+- Native macOS: system materials, SF Pro for text, SF Mono for moves/evals. Dark mode first.
+- Label colors (own icons built from SF Symbols; don't copy Chess.com's icon assets):
+  Brilliant teal · Great blue · Best green · Excellent light-green · Good gray-green · Book tan · Inaccuracy yellow · Mistake orange · Miss coral · Blunder red.
+- **Board:** custom SwiftUI (8×8 `Grid` or `Canvas`). Needs last-move highlight, legal-move dots, drag and click-to-move, an arrow overlay (best = green, played = colored by label) and smooth piece animation.
+- **Pieces:** use a free piece set and check its license. Lichess's "cburnett" set is CC BY-SA, so credit the author in About.
+
+### 9.3 Where to look for reference
+- Chess.com Game Review: coach bubble, label summary, eval graph.
+- Lichess analysis board: clean move list, keyboard navigation, explorer panel.
+- Aimchess: insights → plan style.
+- Chessable: spaced-repetition flow for openings.
+- En Croissant: open-source desktop chess GUI, good layout ideas.
+
+---
+
+## 10. Build roadmap
+
+Each milestone ends with something you can run.
+
+- [ ] **M0 Setup:** Xcode project (§11), git repo, folder groups, this file committed, Stockfish binary launching and replying `uciok`.
+- [ ] **M1 Board + PGN viewer:** add the ChessKit package, `BoardView`, move list, paste PGN, step through moves, flip.
+- [ ] **M2 Import:** `ChessComClient`, `LichessClient`, `ImportService`, SwiftData models, games list with filters, dedupe, incremental sync.
+- [ ] **M3 Engine + review core:** `UCIEngine`, `GameAnalyzer` (pass 1), Win%, accuracy, EP table labels, eval bar + graph, best-move arrow, Show best/Show moves, `AnalysisQueue`.
+  _Done when:_ a 40-move blitz game analyzes in < 40 s and the labels look sensible.
+- [ ] **M4 Review polish:** Forced/Book/Great/Miss, key moments, phases, clock parsing + clock graph, summary panel, `TemplateExplainer` coach bubble, Retry.
+- [ ] **M5 Tactics:** attack map, SEE, detectors (hanging, fork, pin, skewer, discovered, mate, back-rank), `TacticTagger`, unit tests from puzzle fixtures (≥ 90% match on fixtures).
+- [ ] **M6 Insights + plan + dashboard:** `WeaknessProfile`, `PlanBuilder`, Today screen, Progress page.
+- [ ] **M7 Training:** puzzle DB script + `PuzzleStore`, `PuzzleView` (with the first-move gotcha), MistakeCard deck + SRS, `SessionBuilder`, puzzle rating.
+- [ ] **M8 FM coach (optional):** `FMExplainer` + validator + caching, game summary paragraph.
+- [ ] **M9 Opening trainer (v2):** repertoire tree, drill mode, book-exit stats, optional explorer with token.
+- [ ] **M10 Endgame trainer (v2):** `endgames.json` (Lucena, Philidor, opposition, KQ v K, KR v K, …), play vs Stockfish, tablebase check.
+- [ ] **M11 Extras (v2):** Brilliant, play-it-out vs limited Stockfish, estimated game rating, "Learn" mode for new tactics, JSON backup export/import.
+
+---
+
+## 11. Xcode, GitHub and the unnotarized app
+
+### 11.1 Create the project
+1. Xcode → New Project → **macOS → App**. Interface: SwiftUI · Language: Swift · Storage: **SwiftData** · Testing: Swift Testing.
+2. Target → General → **Minimum Deployments: macOS 26.0**.
+3. Target → Signing & Capabilities:
+   - Signing Certificate: **Sign to Run Locally** (no paid developer account needed).
+   - **Remove the "App Sandbox" capability** with the trash icon. That lets the app launch Stockfish and write files freely, and it's fine for a personal app.
+   - Hardened Runtime is only needed for notarization, so you can leave it off.
+4. File → Add Package Dependencies → `chesskit-swift`. Recent versions are published under `github.com/chesskit-studio/chesskit-swift`; older links use `chesskit-app`, and GitHub redirects. Pin "Up to Next Minor".
+   - Check that its PGN parser keeps move comments. If it doesn't, pull out `[%clk]` with a regex in `ClockParser` before parsing.
+5. Create the folder groups from §4.2. Use real folders: in Xcode 16+, "New Folder" creates synced folders.
+6. **Stockfish:** download the macOS build from stockfishchess.org/download and rename it to `stockfish`. Put it in `CheChessPallsources/Engine/` (gitignored), then add the Copy Files phase from §6.1. Run `chmod +x` on it if needed.
+
+### 11.2 Git / GitHub
+- Make the repo **private** on GitHub and commit after each working step. Tag milestones (`v0.1-M1`, …).
+- GitHub is for **code**. Your games and progress live in `~/Library/Application Support/CheChessPallFor backups, use the JSON export (M11) or Time Machine.
+- `.gitignore`:
+```
+# Xcode
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+*.xcscmblueprint
+.DS_Store
+# Big/private files
+CheChessPallsources/Engine/stockfish
+*.sqlite
+*.csv
+*.zst
+Secrets.xcconfig
+```
+- README must say: (1) download Stockfish to `Resources/Engine/stockfish`, (2) run `Scripts/build_puzzle_db.py`, (3) build and run.
+
+### 11.3 Running it without notarization
+- **On your own Mac:** Run from Xcode, or Product → Archive → Distribute App → **Copy App** and move it to /Applications. Builds made locally don't carry the quarantine flag, so they open normally.
+- **On another Mac** (AirDrop or download adds quarantine): on macOS 15+ the Control-click → Open bypass is gone. Open it once, then go to **System Settings → Privacy & Security → Open Anyway**.
+  - Or run `xattr -dr com.apple.quarantine /Applications/CheChessPallp`.
+
+---
+
+## 12. Risks, open decisions, status
+
+### 12.1 Risks and mitigations
+| Risk | Mitigation |
+|---|---|
+| Chess.com 429 rate limits | Serial requests, backoff, month caching |
+| Lichess explorer needs a token, had outages | Optional only; bundled opening TSV is the fallback |
+| Big imports take hours to analyze | Background queue, newest first, default cap of 100 games |
+| Labels differ from Chess.com | Expected (different expected-points model); tune thresholds with your own games |
+| Motif false positives | Unit tests on Lichess puzzle fixtures; show a motif only when confident |
+| FM unavailable or making things up | Templates always work; validator rejects ungrounded text |
+| Licenses | Stockfish GPLv3, puzzles + openings CC0, piece set check, lichess-puzzler AGPL (ideas only) |
+
+### 12.2 Open decisions (fill in)
+- [ ] App name
+- [ ] Default analysis depth/time (start: depth 18, MultiPV 2)
+- [ ] Which time classes count toward the weakness profile (suggest: rapid + blitz, exclude bullet)
+- [ ] Puzzle DB filter thresholds (size vs variety)
+- [ ] Include play-vs-bot (v2) or not
+
+### 12.3 Decisions made
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-12 | macOS 26+, no sandbox, Stockfish via Process | FM needs 26; simplest engine integration |
+| 2026-12-12 | LLM only rewords engine/code facts | Accuracy; small on-device model |
+| 2026-12-12 | Lichess puzzle DB (local SQLite) as main puzzle source | Free, offline, theme-tagged, CC0 |
+
+### 12.4 Status log
+| Date | Milestone | Done | Next | Notes |
+|---|---|---|---|---|
+| 2026-12-12 | — | Plan written | M0 setup | |
