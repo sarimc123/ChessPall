@@ -100,8 +100,7 @@ struct ProgressPageView: View {
                 }
             }
         }
-        .padding(14)
-        .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 10))
+        .appCard()
     }
 
     // MARK: Charts and tables

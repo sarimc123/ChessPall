@@ -6,6 +6,8 @@ struct PieceLayer: View {
     let position: Position
     let squareSize: CGFloat
     let isFlipped: Bool
+    var hidden: Square? = nil       // piece being dragged
+    var animate = true              // false right after a drop (the piece is already there)
 
     private struct Placed: Identifiable {
         let id: Int
@@ -22,13 +24,18 @@ struct PieceLayer: View {
                     .padding(squareSize * 0.06)
                     .frame(width: squareSize, height: squareSize)
                     .position(center(of: item.piece.square))
+                    .opacity(item.piece.square == hidden ? 0 : 1)
             }
         }
         .frame(width: squareSize * 8, height: squareSize * 8, alignment: .topLeading)
         .allowsHitTesting(false)
         .onAppear { placed = match(position.pieces, to: []) }
         .onChange(of: position) { _, newPosition in
-            withAnimation(.easeInOut(duration: 0.18)) {
+            if animate {
+                withAnimation(.easeInOut(duration: 0.18)) {
+                    placed = match(newPosition.pieces, to: placed)
+                }
+            } else {
                 placed = match(newPosition.pieces, to: placed)
             }
         }

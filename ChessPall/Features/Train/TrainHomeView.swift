@@ -91,14 +91,11 @@ struct TrainHomeView: View {
                 Button(today.map { $0.completed ? "Another session" : "Continue" } ?? "Start session") {
                     handle(.session)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .appPrimaryButton()
                 .disabled(!installed && deck.due == 0)
             }
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.accentColor.opacity(0.1), in: .rect(cornerRadius: 12))
+        .appCard(tint: .accentColor)
     }
 
     private var deckCard: some View {
@@ -111,6 +108,7 @@ struct TrainHomeView: View {
             Button("Review due (\(deck.due))") { handle(.mistakes(tag: nil)) }
                 .disabled(deck.due == 0)
         }
+        .appCard()
     }
 
     @ViewBuilder

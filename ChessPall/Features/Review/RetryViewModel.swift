@@ -148,6 +148,10 @@ final class RetryViewModel {
 
     private func show(_ verdict: RetryVerdict, san: String) {
         switch verdict {
+        case .best, .alsoGood: SoundPlayer.shared.play(.success)
+        case .sameAsGame, .wrong: SoundPlayer.shared.play(.error)
+        }
+        switch verdict {
         case .best:
             feedback = .correct("\(san) is the best move.")
         case .alsoGood(let label):

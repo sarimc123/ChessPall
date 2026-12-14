@@ -7,6 +7,9 @@ nonisolated enum SettingsKeys {
     static let contactEmail = "contactEmail"
     static let insightsIncludeBullet = "insightsIncludeBullet"
     static let sessionMinutes = "train.sessionMinutes"
+    static let pieceSet = "appearance.pieceSet"
+    static let boardTheme = "appearance.boardTheme"
+    static let soundOn = "appearance.soundOn"
 }
 
 struct SettingsView: View {
@@ -30,6 +33,7 @@ struct SettingsView: View {
             } footer: {
                 Text("Chess.com asks apps to include a contact email in their requests. It's only sent to Chess.com.")
             }
+            AppearanceSettingsView()
             Section {
                 Toggle("Include bullet games", isOn: $includeBullet)
             } header: {

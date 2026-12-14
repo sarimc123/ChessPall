@@ -1,5 +1,5 @@
 # ChessPall — Plan & Project Context
-_Last updated: 2026-12-14 · Status: M7 done (puzzles, mistake deck, sessions), next M7c (board feel + look)_
+_Last updated: 2026-12-14 · Status: M7c done (drag, sounds, pieces, Chess.com-like look), next M8 (FM coach, optional)_
 
 ---
 
@@ -161,6 +161,7 @@ CChessPall                         ← git repo root
 ├─ PROJECT_CONTEXT.md               ← this file
 ├─ README.md                        ← setup steps (Stockfish download, puzzle DB build)
 ├─ .gitignore
+├─ Art/                             ← source SVGs for the piece sets, app icon 1024 px, preview sheet
 ├─ Scripts/
 │  └─ build_puzzle_db.py            ← one-time: Lichess puzzle CSV → puzzles.sqlite
 ├─ CChessPallxcodeproj
@@ -178,7 +179,7 @@ CChessPall                         ← git repo root
 │  │  │                MistakeDeckView, OpeningTrainerView (v2), EndgameTrainerView (v2)
 │  │  ├─ Progress/     ProgressPageView, WeaknessChartView
 │  │  └─ Settings/     SettingsView (usernames, Lichess token, engine depth/threads)
-│  ├─ UI/                            ← reusable components
+│  ├─ UI/                            ← reusable components; Appearance.swift (PieceSet, AppStyle, appCard/appPrimaryButton/appPage/appStyleRoot), TrendBadge
 │  │  ├─ Board/        BoardView, PieceView, PieceLayer, ArrowOverlay, SquareHighlights, BoardTheme
 │  │  ├─ EvalBar.swift
 │  │  ├─ ClassificationBadge.swift
@@ -202,6 +203,7 @@ CChessPall                         ← git repo root
 │  │  ├─ ImportService.swift        ← fetch → parse → dedupe → save
 │  │  ├─ AnalysisQueue.swift        ← background analysis, newest games first
 │  │  ├─ MistakeDeck.swift          ← cards from your errors (sync) + due queries
+│  │  ├─ SoundPlayer.swift          ← move/capture/error/success sounds
 │  │  ├─ InsightsStore.swift        ← profile (built off main thread) + weekly TrainingPlan; shared by Today/Progress
 │  │  ├─ PuzzleStore.swift          ← read-only SQLite queries
 │  │  └─ KeychainStore.swift        ← Lichess token
@@ -214,7 +216,8 @@ CChessPall                         ← git repo root
 │  │  ├─ TrainingPlan.swift
 │  │  └─ SessionLog.swift
 │  └─ Resources/
-│     ├─ Assets.xcassets            ← piece images, app icon
+│     ├─ Assets.xcassets            ← Pieces/<set>_<wN> PNGs (128/256 px), app icon (Assets.xcassets is at the app folder root)
+│     ├─ Sounds/                    ← Lichess standard Move/Capture/Error/Confirmation.mp3
 │     ├─ openings.tsv               ← lichess-org/chess-openings (CC0) merged a–e files
 │     └─ endgames.json              ← curated endgame positions (v2)
 │     (stockfish binary added via Copy Files phase, gitignored. See §11)
@@ -598,7 +601,7 @@ Each milestone ends with something you can run.
 - [x] **M5 Tactics:** [M5a ✓ AttackMap + SEE] [M5b ✓ hanging/fork/pin/skewer/discovered detectors + TacticTagger + tags in coach bubble] [M5c ✓ mate/back-rank, tags in coach text; puzzle-fixture accuracy test moved to M7] attack map, SEE, detectors (hanging, fork, pin, skewer, discovered, mate, back-rank), `TacticTagger`, unit tests from puzzle fixtures (≥ 90% match on fixtures).
 - [x] **M6 Insights + plan + dashboard:** `WeaknessProfile`, `PlanBuilder`, Today screen, Progress page.
 - [x] **M7 Training:** [M7a ✓ puzzle DB script, PuzzleStore, PuzzleView, puzzle rating, Train tab] [M7b ✓ MistakeCard deck + SRS, SessionBuilder, Today session, detector accuracy test] puzzle DB script + `PuzzleStore`, detector accuracy test vs puzzle themes (≥ 90%, moved from M5), `PuzzleView` (with the first-move gotcha), MistakeCard deck + SRS, `SessionBuilder`, puzzle rating.
-- [ ] **M7c Board feel + look:** drag-and-drop pieces (click-to-move still works) on every interactive board (Retry, puzzles, later trainers); move / capture / check / wrong-move sounds with a mute toggle in Settings; real piece images (cburnett SVG set, CC BY-SA, credited in About) instead of Unicode glyphs; board color themes; app icon; visual pass on Today, Review and Train (spacing, cards, typography).
+- [x] **M7c Board feel + look:** drag-and-drop pieces (click-to-move still works) on every interactive board (Retry, puzzles, later trainers); move / capture / check / wrong-move sounds with a mute toggle in Settings; real piece images (Staunty default + cburnett/Merida/California picker, credited in Settings) instead of Unicode glyphs; board color themes; app icon; visual pass on Today, Review and Train (spacing, cards, typography).
 - [ ] **M8 FM coach (optional):** `FMExplainer` + validator + caching, game summary paragraph.
 - [ ] **M9 Opening trainer (v2):** repertoire tree, drill mode, book-exit stats, optional explorer with token.
 - [ ] **M10 Endgame trainer (v2):** `endgames.json` (Lucena, Philidor, opposition, KQ v K, KR v K, …), play vs Stockfish, tablebase check.
@@ -727,6 +730,10 @@ Secrets.xcconfig
 | 2026-12-14 | Streak = consecutive days with a completed session; minutes = SessionLog.seconds this week | §8.5 |
 | 2026-12-14 | AppNavigator.TrainRequest (session / puzzles(theme) / mistakes(tag)) lets Today and Progress start training | One place for cross-tab actions |
 | 2026-12-14 | Detector accuracy test: 100 Lichess puzzles per theme, motif must show on one of your solution moves; skipped without puzzles.sqlite | Real-data check, ≥ 90% target |
+| 2026-12-14 | Pieces: Chess.com's own art is copyrighted, so default = Staunty (closest open set, CC BY-NC-SA); picker adds cburnett, Merida, California. SVGs rendered to PNG with cairosvg (Xcode's SVG support mishandles gradients/clip paths); sources kept in Art/pieces | Looks right on every set |
+| 2026-12-14 | Board input: one DragGesture handles click-click and drag-drop (moves > 4 pt = drag), both call the board's onTap; dropped moves skip the slide animation | No VM changes needed |
+| 2026-12-14 | Sounds: Lichess standard set; move/capture on every board position change (also ←/→ in Review), error on wrong tries, confirmation on solves; mute toggle | Lichess-like feel |
+| 2026-12-14 | One UI style only: Chess.com-like (forced dark, warm charcoal, green accent, chunky buttons, rounded font); the macOS option was dropped. Board themes: green, brown, blue, slate | User request |
 | 2026-12-14 | Retry state in RetryViewModel (owned by ReviewViewModel); BoardView gains onTap/targets/selected/hint | Keeps ReviewViewModel near 300 lines |
 
 ### 12.4 Status log
@@ -748,3 +755,4 @@ Secrets.xcconfig
 | 2026-12-14 | M6 | GameDigest → WeaknessProfile → PlanBuilder; TrainingPlan model; InsightsStore; Today + Progress (charts); jump-to-move navigation; bullet toggle; tests | M7 Training | Puzzle/drill tasks wait for M7; insights relabel old analyses in memory only |
 | 2026-12-14 | M7a | build_puzzle_db.py, PuzzleStore (SQLite3), Puzzle/Checker/Rating, PuzzleAttempt, Train tab with focus/mixed/theme runs of 10, promotions in LineBuilder, tests | M7b | Run the script once on the Mac (needs brew zstd) |
 | 2026-12-14 | M7b | MistakeCard + SRS deck, SessionBuilder + SessionLog, session runner in Train, Today session card + streak/minutes/puzzle rating, Progress task buttons, detector accuracy tests | M7c board feel + look | Detector accuracy numbers TBD on first run |
+| 2026-12-14 | M7c | Drag-and-drop, Lichess sounds + mute, 4 piece sets (PNG), 4 board themes, Chess.com-like style, app icon, card/button pass on Today/Train/Progress, Credits | M8 FM coach | Review screen kept as is apart from the board |

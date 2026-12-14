@@ -27,24 +27,25 @@ struct RootView: View {
             .navigationSplitViewColumnWidth(min: 160, ideal: 190)
             .safeAreaInset(edge: .bottom) { queueStatus }
         } detail: {
-            switch navigator.sidebar {
-            case .today:
-                TodayView()
-            case .progress:
-                ProgressPageView()
-            case .train:
-                TrainHomeView()
-            case .games:
-                GamesListView()
-            case .settings:
-                SettingsView()
-            case let item?:
-                ContentUnavailableView(item.title, systemImage: item.systemImage,
-                                       description: Text("Coming in a later milestone."))
-            case nil:
-                Text("Select an item")
+            Group {
+                switch navigator.sidebar {
+                case .today:
+                    TodayView()
+                case .progress:
+                    ProgressPageView()
+                case .train:
+                    TrainHomeView()
+                case .games:
+                    GamesListView()
+                case .settings:
+                    SettingsView()
+                case nil:
+                    Text("Select an item")
+                }
             }
+            .appPage()
         }
+        .appStyleRoot()
         .task { environment.analysisQueue.start() }
     }
 

@@ -2,14 +2,14 @@ import SwiftUI
 import AppKit
 import ChessKit
 
-/// Draws a piece. Uses an asset named like "wN" / "bP" if one exists,
-/// otherwise falls back to a Unicode glyph.
+/// Draws a piece from the chosen set ("staunty_wN" in Assets), or a Unicode glyph if it's missing.
 struct PieceView: View {
     let piece: Piece
+    @AppStorage(SettingsKeys.pieceSet) private var pieceSet = PieceSet.staunty.rawValue
 
     var body: some View {
-        if let image = NSImage(named: assetName) {
-            Image(nsImage: image).resizable().scaledToFit()
+        if let image = NSImage(named: "\(pieceSet)_\(assetName)") {
+            Image(nsImage: image).resizable().interpolation(.high).scaledToFit()
         } else {
             GeometryReader { geo in
                 Text(glyph)

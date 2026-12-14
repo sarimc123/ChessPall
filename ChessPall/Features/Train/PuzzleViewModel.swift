@@ -137,6 +137,7 @@ final class PuzzleViewModel {
             position = tried.position
             lastMove = tried.move
             feedback = .wrong("\(tried.move.san) isn't it. Try again.")
+            SoundPlayer.shared.play(.error)
             reverting = true
             task = Task { [weak self] in
                 try? await Task.sleep(for: .milliseconds(700))
@@ -154,6 +155,7 @@ final class PuzzleViewModel {
         step += 1
         showHint = false
         guard let length = current?.solution.count, step < length, !mates else {
+            SoundPlayer.shared.play(.success)
             record(solved: !failed)
             feedback = .solved(firstTry: !failed)
             return

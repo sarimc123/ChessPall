@@ -68,8 +68,7 @@ struct TodayView: View {
                 Button(today == nil ? "Start (\(minutes) min)" : "Continue", systemImage: "play.fill") {
                     environment.navigator.train(.session)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .appPrimaryButton()
             }
         } else if let action = primaryAction {
             card(tint: .accentColor) {
@@ -80,8 +79,7 @@ struct TodayView: View {
                 Button("Open the position", systemImage: "arrow.right.circle.fill") {
                     environment.navigator.open(action.jump)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .appPrimaryButton()
                 if !canTrain {
                     Text("Set up puzzles in Train to unlock daily sessions.").font(.caption).foregroundStyle(.tertiary)
                 }
@@ -210,15 +208,11 @@ struct TodayView: View {
             if let delta { Text(delta.0).font(.caption).foregroundStyle(delta.1) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
+        .appCard()
     }
 
-    private func card(tint: Color = .clear, @ViewBuilder _ content: () -> some View) -> some View {
+    private func card(tint: Color? = nil, @ViewBuilder _ content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 10, content: content)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(18)
-            .background(tint.opacity(0.12), in: .rect(cornerRadius: 12))
-            .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 12))
+            .appCard(tint: tint)
     }
 }
