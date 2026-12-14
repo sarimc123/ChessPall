@@ -17,6 +17,18 @@ Give full contents for new files and minimal diffs for edits. Flag anything that
 
 - **End of every work session:** update §12 Status log (what's done, what's next, any decisions made).
 
+### 0.1 How to deliver code (preferred, always)
+- Give everything as **Terminal commands I can paste**, not code to paste into Xcode.
+  - New or replaced files: full contents via `cat > path/File.swift <<'EOF' … EOF`.
+  - Small edits: a short `python3` find-and-replace script that prints ✓ / ✗ / "already done" per edit.
+  - End each block with `wc -l <files>` so I can see nothing is empty.
+- Start every block with `cd ~/Developer/ChessPall/ChessPall` (repo root is `~/Developer/ChessPall`; tests are in `../ChessPallTests`).
+- **No `#` comment lines in shell commands**: my zsh doesn't accept them. Comments inside heredoc file contents are fine.
+- Number the blocks (Block 1, 2, 3…) and group them by area (logic, views, tests).
+- After the code: short Xcode steps (⇧⌘K clean, ⌘R run, ⌘U test) and what to check.
+- Finish with a **commit block** that updates this file with idempotent `python3` edits (skip if already done), then `git add . && git commit && git push`.
+- Keep explanations short. Split big milestones into smaller parts (e.g. M4a, M4b).
+
 ---
 
 ## 1. Project context (read this first)
