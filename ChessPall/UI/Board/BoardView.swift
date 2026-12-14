@@ -1,13 +1,18 @@
 import SwiftUI
 import ChessKit
 
-/// Read-only board: squares, coordinates, last-move highlight, sliding pieces, arrows.
+/// Board: squares, coordinates, last-move highlight, sliding pieces, arrows.
+/// Pass `onTap` to make it clickable (selection, legal-move dots, hint square).
 struct BoardView: View {
     let position: Position
     var lastMove: Move? = nil
     var isFlipped = false
     var arrows: [BoardArrow] = []
     var highlightColor: Color? = nil
+    var selectedSquare: Square? = nil
+    var targets: [Square] = []
+    var hintSquare: Square? = nil
+    var onTap: ((Square) -> Void)? = nil
     var theme: BoardTheme = .standard
 
     var body: some View {
@@ -47,11 +52,26 @@ struct BoardView: View {
         let isLight = square.color == .light
         let labelColor = isLight ? theme.dark : theme.light
         let highlighted = lastMove?.start == square || lastMove?.end == square
+        let isTarget = targets.contains(square)
+        let occupied = position.pieces.contains { $0.square == square }
 
         return ZStack {
             Rectangle().fill(isLight ? theme.light : theme.dark)
             if highlighted {
                 Rectangle().fill(highlightColor ?? theme.lastMove)
+            }
+            if square == selectedSquare {
+                Rectangle().fill(Color.yellow.opacity(0.45))
+            }
+            if square == hintSquare {
+                Rectangle().strokeBorder(Color.blue, lineWidth: size * 0.07)
+            }
+            if isTarget {
+                if occupied {
+                    Circle().strokeBorder(Color.black.opacity(0.3), lineWidth: size * 0.08)
+                } else {
+                    Circle().fill(Color.black.opacity(0.25)).frame(width: size * 0.3, height: size * 0.3)
+                }
             }
             if col == 0 {
                 Text("\(square.rank.value)")
@@ -69,5 +89,8 @@ struct BoardView: View {
             }
         }
         .frame(width: size, height: size)
+        .contentShape(Rectangle())
+        .onTapGesture { onTap?(square) }
+        .allowsHitTesting(onTap != nil)
     }
 }

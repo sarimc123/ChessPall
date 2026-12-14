@@ -23,6 +23,7 @@ final class ReviewViewModel {
     private(set) var lastDuration: Double?
     private(set) var ply = 0
     private(set) var line: LinePreview?
+    private(set) var retry: RetryViewModel?
     private(set) var clock: ClockData?
     private(set) var myColorIsWhite = true
     var isFlipped = false
@@ -32,11 +33,13 @@ final class ReviewViewModel {
     // MARK: Board state
 
     var position: Position {
+        if let retry { return retry.position }
         if let line { return line.positions[line.index] }
         return game?.positions[ply] ?? .standard
     }
 
     var lastMove: Move? {
+        if let retry { return retry.lastMove }
         if let line { return line.index > 0 ? line.moves[line.index - 1] : nil }
         guard let game, ply > 0 else { return nil }
         return game.moves[ply - 1]
@@ -44,6 +47,8 @@ final class ReviewViewModel {
 
     var plyCount: Int { game?.plyCount ?? 0 }
     var isAnalyzing: Bool { analysisProgress != nil }
+    /// Showing something other than the game (engine line or Retry).
+    var isPreviewing: Bool { line != nil || retry != nil }
     var canGoBack: Bool { line.map { $0.index > 0 } ?? (ply > 0) }
     var canGoForward: Bool { line.map { $0.index < $0.positions.count - 1 } ?? (ply < plyCount) }
 
@@ -69,6 +74,10 @@ final class ReviewViewModel {
 
     /// One arrow at a time: engine-line move, the move that should have been played, or the next best move.
     var arrows: [(from: Square, to: Square, kind: ArrowKind, label: String)] {
+        if let retry {
+            guard let answer = retry.answerArrow else { return [] }
+            return [(from: answer.from, to: answer.to, kind: ArrowKind.missedBest, label: "Best: \(retry.bestSAN)")]
+        }
         if let line {
             guard line.index < line.moves.count else { return [] }
             let move = line.moves[line.index]
@@ -159,6 +168,7 @@ final class ReviewViewModel {
             game = try PGNLoader.load(text)
             ply = 0
             line = nil
+            exitRetry()
             errorMessage = nil
             return true
         } catch {
@@ -201,6 +211,7 @@ final class ReviewViewModel {
 
     /// On a bad move: shows what should have been played. Otherwise: the engine's continuation.
     func toggleLine() {
+        guard retry == nil else { return }
         if line != nil {
             line = nil
             return
@@ -232,9 +243,30 @@ final class ReviewViewModel {
         return (from: Square(String(uci.prefix(2))), to: Square(String(uci.dropFirst(2).prefix(2))))
     }
 
+    // MARK: Retry
+
+    /// The move on the board is an error with a known better move.
+    var canRetry: Bool {
+        guard line == nil, let current = currentPly else { return false }
+        return current.classification.isError && current.bestUCI != nil
+    }
+
+    /// R: retry the error that led to this position, or leave Retry.
+    func toggleRetry(engine: UCIEngine) {
+        if retry != nil { exitRetry(); return }
+        guard canRetry, let game, let current = currentPly else { return }
+        retry = RetryViewModel(ply: current, plyNumber: ply, start: game.positions[ply - 1], engine: engine)
+    }
+
+    func exitRetry() {
+        retry?.cancel()
+        retry = nil
+    }
+
     // MARK: Navigation
 
     func next() {
+        if retry != nil { exitRetry(); return }
         if var current = line {
             current.index = min(current.index + 1, current.positions.count - 1)
             line = current
@@ -244,6 +276,7 @@ final class ReviewViewModel {
     }
 
     func previous() {
+        if retry != nil { exitRetry(); return }
         if var current = line {
             current.index = max(current.index - 1, 0)
             line = current
@@ -271,6 +304,7 @@ final class ReviewViewModel {
     }
 
     func go(to newPly: Int) {
+        exitRetry()
         line = nil
         ply = min(max(newPly, 0), plyCount)
     }
