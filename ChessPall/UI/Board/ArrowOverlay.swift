@@ -5,17 +5,18 @@ struct BoardArrow: Identifiable {
     let from: Square
     let to: Square
     let color: Color
+    var label: String? = nil
     var id: String { from.notation + to.notation }
 }
 
-/// Draws arrows on top of the board.
+/// Draws arrows (with optional labels) on top of the board.
 struct ArrowOverlay: View {
     let arrows: [BoardArrow]
     let squareSize: CGFloat
     let isFlipped: Bool
 
     var body: some View {
-        Canvas { context, _ in
+        Canvas { context, size in
             for arrow in arrows {
                 let start = center(of: arrow.from)
                 let end = center(of: arrow.to)
@@ -42,6 +43,21 @@ struct ArrowOverlay: View {
                 let transform = CGAffineTransform(translationX: start.x, y: start.y)
                     .rotated(by: atan2(dy, dx))
                 context.fill(path.applying(transform), with: .color(arrow.color.opacity(0.8)))
+
+                if let label = arrow.label {
+                    let text = context.resolve(
+                        Text(label)
+                            .font(.system(size: max(10, squareSize * 0.2), weight: .bold))
+                            .foregroundStyle(.white))
+                    let textSize = text.measure(in: CGSize(width: 400, height: 100))
+                    var rect = CGRect(x: end.x - textSize.width / 2 - 6,
+                                      y: end.y - squareSize * 0.62 - textSize.height / 2 - 3,
+                                      width: textSize.width + 12, height: textSize.height + 6)
+                    rect.origin.x = min(max(rect.origin.x, 2), size.width - rect.width - 2)
+                    rect.origin.y = min(max(rect.origin.y, 2), size.height - rect.height - 2)
+                    context.fill(Path(roundedRect: rect, cornerRadius: rect.height / 2), with: .color(arrow.color))
+                    context.draw(text, at: CGPoint(x: rect.midX, y: rect.midY))
+                }
             }
         }
         .allowsHitTesting(false)

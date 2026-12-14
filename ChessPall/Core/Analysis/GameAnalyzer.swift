@@ -1,7 +1,7 @@
 import Foundation
 import ChessKit
 
-/// Runs Stockfish over every position of a game and labels each move.
+/// Runs Stockfish over every position of a game, then labels each move.
 nonisolated struct GameAnalyzer: Sendable {
     let engine: UCIEngine
     var depth = 18
@@ -20,11 +20,12 @@ nonisolated struct GameAnalyzer: Sendable {
         lines.reserveCapacity(total)
         for (i, position) in game.positions.enumerated() {
             try Task.checkCancellation()
-            lines.append(try await engine.analyze(fen: position.fen, depth: depth, multiPV: multiPV, movetime: moveTimeMs))
+            lines.append(try await engine.analyze(fen: position.fen, depth: depth,
+                                                  multiPV: multiPV, movetime: moveTimeMs))
             await progress(i + 1, total)
         }
 
-        // 2. Turn the evaluations into per-move results.
+        // 2. Per-move numbers. Labels are filled in by MoveLabeler.
         var plies: [PlyAnalysis] = []
         for ply in 1...game.plyCount {
             let before = game.positions[ply - 1]
@@ -56,25 +57,15 @@ nonisolated struct GameAnalyzer: Sendable {
                 winBefore: winBefore,
                 winAfter: winAfter,
                 accuracy: Accuracy.move(winBefore: winBefore, winAfter: winAfter),
-                classification: MoveClassifier.classify(
-                    playedUCI: move.lan, bestUCI: bestUCI,
-                    winBefore: winBefore, winAfter: winAfter,
-                    legalMoveCount: Self.legalMoveCount(in: before))))
+                classification: .good))
         }
-        return GameAnalysis(depth: depth, plies: plies)
+        return MoveLabeler.relabel(GameAnalysis(depth: depth, plies: plies), game: game)
     }
 
     /// Engine score for position `i`. No engine lines means the game is over there.
     private func score(at i: Int, lines: [[EngineLine]], game: LoadedGame) -> EngineScore {
         if let score = lines[i].first?.score { return score }
-        guard i > 0, game.moves[i - 1].checkState == .checkmate else { return .cp(0) }   // stalemate etc.
+        guard i > 0, game.moves[i - 1].checkState == .checkmate else { return .cp(0) }
         return game.moves[i - 1].piece.color == .white ? .cp(10_000) : .cp(-10_000)
-    }
-
-    private static func legalMoveCount(in position: Position) -> Int {
-        let board = Board(position: position)
-        return position.pieces
-            .filter { $0.color == position.sideToMove }
-            .reduce(0) { $0 + board.legalMoves(forPieceAt: $1.square).count }
     }
 }

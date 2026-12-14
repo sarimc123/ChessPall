@@ -1,5 +1,5 @@
 # ChessPall — Plan & Project Context
-_Last updated: 2026-12-13 · Status: M3 done, next M4_
+_Last updated: 2026-12-13 · Status: M4a done, next M4b_
 
 ---
 
@@ -167,7 +167,7 @@ CChessPall                         ← git repo root
 │  │  ├─ Progress/     ProgressView, WeaknessChartView
 │  │  └─ Settings/     SettingsView (usernames, Lichess token, engine depth/threads)
 │  ├─ UI/                            ← reusable components
-│  │  ├─ Board/        BoardView, PieceView, ArrowOverlay, SquareHighlights, BoardTheme
+│  │  ├─ Board/        BoardView, PieceView, PieceLayer, ArrowOverlay, SquareHighlights, BoardTheme
 │  │  ├─ EvalBar.swift
 │  │  ├─ ClassificationBadge.swift
 │  │  └─ CoachBubble.swift
@@ -175,7 +175,7 @@ CChessPall                         ← git repo root
 │  │  ├─ Chess/        PGNLoader, LoadedGame, LineBuilder, ClockParser, Material, AttackMap, SEE, PositionHash
 │  │  ├─ Engine/       UCIEngine (actor), UCIParser, EngineScore, EngineLine
 │  │  ├─ Analysis/     GameAnalyzer, WinProbability, Accuracy, MoveClassifier,
-│  │  │                PhaseDetector, ClockAnalyzer, KeyMoments, BookDetector, MoveClass
+│  │  │                PhaseDetector, ClockAnalyzer, KeyMoments, BookDetector, MoveClass, MoveLabeler
 │  │  ├─ Tactics/      Motif (enum), MotifDetector (protocol), HangingPieceDetector,
 │  │  │                ForkDetector, PinDetector, SkewerDetector, DiscoveredAttackDetector,
 │  │  │                MateDetector, BackRankDetector, TacticTagger
@@ -579,7 +579,7 @@ Each milestone ends with something you can run.
 - [x] **M2 Import:** `ChessComClient`, `LichessClient`, `ImportService`, SwiftData models, games list with filters, dedupe, incremental sync.
 - [x] **M3 Engine + review core:** [M3a ✓] Stockfish found (app bundle, else Homebrew), UCIEngine + UCIParser + EngineScore/EngineLine, Settings test button. [M3b ✓] GameAnalyzer, Win%, accuracy, EP labels, Analyze button + badges. [M3c ✓] eval bar, eval graph, arrows, Show Line (Space), AnalysisQueue (newest 100). `UCIEngine`, `GameAnalyzer` (pass 1), Win%, accuracy, EP table labels, eval bar + graph, best-move arrow, Show best/Show moves, `AnalysisQueue`.
   _Done when:_ a 40-move blitz game analyzes in < 40 s and the labels look sensible.
-- [ ] **M4 Review polish:** + CLARITY: one labeled arrow at a time, played-move arrow next to 'better' arrow, clear line-mode banner, piece animation. Forced/Book/Great/Miss, key moments, phases, clock parsing + clock graph, summary panel, `TemplateExplainer` coach bubble, Retry.
+- [ ] **M4 Review polish:** [M4a ✓ clarity: labeled arrows, label-colored highlight, line banner, sliding pieces; Book/Great/Miss; key moments ↑↓] [M4b: phases, clock graph, summary panel, coach text, Retry, KeyMomentsView] + CLARITY: one labeled arrow at a time, played-move arrow next to 'better' arrow, clear line-mode banner, piece animation. Forced/Book/Great/Miss, key moments, phases, clock parsing + clock graph, summary panel, `TemplateExplainer` coach bubble, Retry.
 - [ ] **M5 Tactics:** attack map, SEE, detectors (hanging, fork, pin, skewer, discovered, mate, back-rank), `TacticTagger`, unit tests from puzzle fixtures (≥ 90% match on fixtures).
 - [ ] **M6 Insights + plan + dashboard:** `WeaknessProfile`, `PlanBuilder`, Today screen, Progress page.
 - [ ] **M7 Training:** puzzle DB script + `PuzzleStore`, `PuzzleView` (with the first-move gotcha), MistakeCard deck + SRS, `SessionBuilder`, puzzle rating.
@@ -673,6 +673,11 @@ Secrets.xcconfig
 | 2026-12-13 | AnalysisQueue on mainContext; status none/running/done/failed; 'running' reset at launch | Survives quits mid-analysis |
 | 2026-12-13 | Arrows: green = should-have-played on errors, blue = next best (B), orange = engine line (Space) | Progressive disclosure |
 | 2026-12-13 | LineBuilder stops at promotions (TODO) | Board promotion API not wired yet |
+| 2026-12-13 | Opening book = lichess-org/chess-openings TSVs merged by Scripts/fetch_openings.sh into Resources/openings.tsv (committed, CC0); parsed in background at launch | Offline Book labels + opening names |
+| 2026-12-13 | MoveLabeler recomputes all labels from stored evals; GameAnalysis v2; old versions relabeled on open (no engine rerun) | Label changes are cheap |
+| 2026-12-13 | Great = played best, best−2nd ≥ 10 Win%, 10 < Win% < 90, not a simple recapture | Avoid trivial 'only moves' |
+| 2026-12-13 | Miss = opponent's previous move was an error that gave ≥ 10 Win%, and this move lost ≥ 10 and gave back over half | Matches Chess.com intent |
+| 2026-12-13 | Key moments = Mistake/Blunder/Miss/Great/Brilliant + 3 biggest swings ≥ 10 Win% | ↑/↓ navigation |
 | 2026-12-13 | Win%: cp clamped ±1000; mate n → (21−min(10,abs n))×100 cp (Lichess) | Matches Lichess |
 
 ### 12.4 Status log
@@ -685,3 +690,4 @@ Secrets.xcconfig
 | 2026-12-13 | M3a | Stockfish via UCI actor, parser + tests, Settings engine test | M3b GameAnalyzer | SIGPIPE ignored so a dead engine can't crash the app |
 | 2026-12-13 | M3b | GameAnalyzer, Win%, accuracy, EP labels, Forced, badges, saved analysis; 0.17 s/position | M3c eval bar/graph/arrow/queue | Missing SwiftData import fixed in ReviewViewModel |
 | 2026-12-13 | M3c | Eval bar + graph, arrows, Show Line, background AnalysisQueue | M4 Review polish + clarity | Arrows/line mode hard to follow → fix in M4 |
+| 2026-12-13 | M4a | Clarity pass, Book/Great/Miss, opening name, key moments | M4b | Files now written via Terminal heredocs to avoid paste mix-ups |

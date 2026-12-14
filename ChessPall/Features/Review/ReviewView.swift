@@ -16,12 +16,13 @@ struct ReviewView: View {
                                   classes: viewModel.analysis?.plies.map(\.classification) ?? [],
                                   currentPly: viewModel.ply) { viewModel.go(to: $0) }
                         .frame(height: 70)
+                        .opacity(viewModel.line == nil ? 1 : 0.35)
                 }
             }
             .padding(16)
             .frame(minWidth: 400, minHeight: 400)
             Divider()
-            sidePanel.frame(width: 280)
+            sidePanel.frame(width: 290)
         }
         .toolbar { toolbarButtons }
         .task {
@@ -50,10 +51,31 @@ struct ReviewView: View {
                 BoardView(position: viewModel.position,
                           lastMove: viewModel.lastMove,
                           isFlipped: viewModel.isFlipped,
-                          arrows: boardArrows)
+                          arrows: boardArrows,
+                          highlightColor: highlightColor)
                     .frame(width: side, height: side)
+                    .overlay(alignment: .top) { lineBanner }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    /// Last-move squares take the color of that move's label.
+    private var highlightColor: Color? {
+        guard viewModel.line == nil, let ply = viewModel.currentPly else { return nil }
+        return ply.classification.color.opacity(0.55)
+    }
+
+    @ViewBuilder
+    private var lineBanner: some View {
+        if let line = viewModel.line {
+            Text("\(line.title) · not the game · Esc to exit")
+                .font(.callout.bold())
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Color.orange, in: .capsule)
+                .padding(.top, 8)
         }
     }
 
@@ -64,7 +86,7 @@ struct ReviewView: View {
             case .nextBest: .blue
             case .line: .orange
             }
-            return BoardArrow(from: arrow.from, to: arrow.to, color: color)
+            return BoardArrow(from: arrow.from, to: arrow.to, color: color, label: arrow.label)
         }
     }
 
@@ -76,6 +98,9 @@ struct ReviewView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(name(game.white, "White")) – \(name(game.black, "Black"))").font(.headline)
                     Text(game.result).foregroundStyle(.secondary)
+                    if let opening = viewModel.analysis?.openingName {
+                        Text(openingLine(opening)).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    }
                 }
                 .padding(12)
                 Divider()
@@ -86,6 +111,7 @@ struct ReviewView: View {
                 }
                 MoveListView(game: game, currentPly: viewModel.ply,
                              classes: viewModel.analysis?.plies.map(\.classification)) { viewModel.go(to: $0) }
+                    .opacity(viewModel.line == nil ? 1 : 0.35)
             }
             if let message = viewModel.errorMessage {
                 Text(message).foregroundStyle(.red).font(.callout).padding(12)
@@ -108,6 +134,7 @@ struct ReviewView: View {
                 }
             }
             .padding(12)
+            .background(Color.orange.opacity(0.12))
             Divider()
         }
     }
@@ -135,6 +162,15 @@ struct ReviewView: View {
                 } else {
                     Text("Step through the moves to see each label.").font(.caption).foregroundStyle(.secondary)
                 }
+                HStack(spacing: 8) {
+                    Button("Previous key moment", systemImage: "chevron.up") { viewModel.previousKeyMoment() }
+                        .keyboardShortcut(.upArrow, modifiers: [])
+                    Button("Next key moment", systemImage: "chevron.down") { viewModel.nextKeyMoment() }
+                        .keyboardShortcut(.downArrow, modifiers: [])
+                    Text(viewModel.keyMomentText).font(.caption).foregroundStyle(.secondary)
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
                 Text("Space: show line · B: best-move arrow")
                     .font(.caption2).foregroundStyle(.tertiary)
             }
@@ -156,10 +192,15 @@ struct ReviewView: View {
 
     private func detail(for ply: PlyAnalysis) -> String {
         var text = "Eval \(ply.evalAfter.text)"
-        if ply.classification != .best, ply.classification != .forced, let best = ply.bestSAN {
+        if ![.best, .forced, .book, .great].contains(ply.classification), let best = ply.bestSAN {
             text += " · Best was \(best) (\(ply.evalBefore.text))"
         }
         return text
+    }
+
+    private func openingLine(_ name: String) -> String {
+        let plies = viewModel.analysis?.bookPlies ?? 0
+        return plies > 0 ? "\(name) · book until move \((plies + 1) / 2)" : name
     }
 
     private func percent(_ value: Double?) -> String {

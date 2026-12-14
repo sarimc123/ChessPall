@@ -65,20 +65,22 @@ final class ReviewViewModel {
             + analysis.plies.map { WinProbability.percent($0.evalAfter, forWhite: true) }
     }
 
-    /// Arrows: the engine line's next move, the move that should have been played, or the next best move.
-    var arrows: [(from: Square, to: Square, kind: ArrowKind)] {
+    /// One arrow at a time: engine-line move, the move that should have been played, or the next best move.
+    var arrows: [(from: Square, to: Square, kind: ArrowKind, label: String)] {
         if let line {
             guard line.index < line.moves.count else { return [] }
             let move = line.moves[line.index]
-            return [(from: move.start, to: move.end, kind: ArrowKind.line)]
+            return [(from: move.start, to: move.end, kind: ArrowKind.line, label: move.san)]
         }
         if let ply = currentPly, ply.classification.isError,
            let uci = ply.bestUCI, let squares = Self.squares(uci) {
-            return [(from: squares.from, to: squares.to, kind: ArrowKind.missedBest)]
+            return [(from: squares.from, to: squares.to, kind: ArrowKind.missedBest,
+                     label: "Better: \(ply.bestSAN ?? uci)")]
         }
         if showNextBest, let analysis, ply < analysis.plies.count,
            let uci = analysis.plies[ply].bestUCI, let squares = Self.squares(uci) {
-            return [(from: squares.from, to: squares.to, kind: ArrowKind.nextBest)]
+            return [(from: squares.from, to: squares.to, kind: ArrowKind.nextBest,
+                     label: "Best: \(analysis.plies[ply].bestSAN ?? uci)")]
         }
         return []
     }
@@ -91,6 +93,24 @@ final class ReviewViewModel {
             .joined(separator: " ")
     }
 
+    // MARK: Key moments
+
+    var keyMoments: [Int] { analysis.map(KeyMoments.plies(in:)) ?? [] }
+
+    var keyMomentText: String {
+        let moments = keyMoments
+        if let i = moments.firstIndex(of: ply) { return "Key moment \(i + 1) of \(moments.count)" }
+        return "\(moments.count) key moments · ↑ ↓"
+    }
+
+    func nextKeyMoment() {
+        if let target = keyMoments.first(where: { $0 > ply }) { go(to: target) }
+    }
+
+    func previousKeyMoment() {
+        if let target = keyMoments.last(where: { $0 < ply }) { go(to: target) }
+    }
+
     // MARK: Loading
 
     func load(record: GameRecord) {
@@ -98,10 +118,15 @@ final class ReviewViewModel {
         reloadAnalysis(from: record)
     }
 
+    /// Loads saved analysis; older versions are relabeled from stored evals and re-saved.
     func reloadAnalysis(from record: GameRecord) {
-        if let saved = record.savedAnalysis, saved.plies.count == plyCount {
-            analysis = saved
+        guard let game, var saved = record.savedAnalysis, saved.plies.count == plyCount else { return }
+        if saved.version < GameAnalysis.currentVersion {
+            saved = MoveLabeler.relabel(saved, game: game)
+            try? record.store(saved)
+            try? record.modelContext?.save()
         }
+        analysis = saved
     }
 
     @discardableResult
@@ -157,7 +182,8 @@ final class ReviewViewModel {
             return
         }
         guard let game, let analysis else { return }
-        if let current = currentPly, current.classification != .best, current.classification != .forced {
+        if let current = currentPly, current.classification != .best, current.classification != .forced,
+           current.classification != .book {
             line = makeLine(title: "Best instead of \(current.playedSAN)",
                             from: game.positions[ply - 1], ucis: current.bestLineUCI)
         } else if ply < analysis.plies.count {

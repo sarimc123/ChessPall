@@ -2,13 +2,15 @@ import Foundation
 
 /// Per-game analysis, stored as JSON in GameRecord.analysisData.
 nonisolated struct GameAnalysis: Codable, Sendable {
-    /// Bump when the analysis logic changes so old results get redone.
-    static let currentVersion = 1
+    /// Bump when labeling logic changes. Older versions are relabeled from stored evals (no engine).
+    static let currentVersion = 2
 
     var version = GameAnalysis.currentVersion
     var depth: Int
     var plies: [PlyAnalysis]
-    var phaseStartPlies: [Int] = []     // [middlegameStart, endgameStart], filled in M4
+    var phaseStartPlies: [Int] = []     // [middlegameStart, endgameStart], filled in M4b
+    var openingName: String? = nil
+    var bookPlies: Int? = nil           // last ply still in the opening book
 
     var whiteAccuracy: Double? { Accuracy.game(plies.filter { $0.moverIsWhite }.map(\.accuracy)) }
     var blackAccuracy: Double? { Accuracy.game(plies.filter { !$0.moverIsWhite }.map(\.accuracy)) }
@@ -22,10 +24,10 @@ nonisolated struct PlyAnalysis: Codable, Sendable {
     var playedSAN: String
     var bestUCI: String?
     var bestSAN: String?
-    var bestLineUCI: [String]           // converted to SAN for display in M3c
+    var bestLineUCI: [String]
     var evalBefore: EngineScore         // White POV
     var evalAfter: EngineScore          // White POV
-    var secondBestEval: EngineScore?    // MultiPV 2, for Great/only-move in M4
+    var secondBestEval: EngineScore?    // MultiPV 2, for Great
     var winBefore: Double               // mover POV, 0–100
     var winAfter: Double                // mover POV, 0–100
     var accuracy: Double

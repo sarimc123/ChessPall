@@ -2,13 +2,10 @@ import Foundation
 import SwiftData
 
 extension GameRecord {
-    /// The saved analysis, if it exists and matches the current analysis version.
+    /// The saved analysis (any version; callers relabel old versions).
     var savedAnalysis: GameAnalysis? {
-        guard let analysisData,
-              let analysis = try? JSONDecoder().decode(GameAnalysis.self, from: analysisData),
-              analysis.version == GameAnalysis.currentVersion
-        else { return nil }
-        return analysis
+        guard let analysisData else { return nil }
+        return try? JSONDecoder().decode(GameAnalysis.self, from: analysisData)
     }
 
     /// Saves an analysis result and the accuracy summary.

@@ -11,5 +11,7 @@ final class AppEnvironment {
 
     init(container: ModelContainer) {
         analysisQueue = AnalysisQueue(context: container.mainContext, engine: engine)
+        // Load the opening book in the background so the first review doesn't wait for it.
+        Task.detached(priority: .utility) { _ = BookDetector.shared }
     }
 }
