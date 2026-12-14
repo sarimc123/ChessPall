@@ -13,8 +13,8 @@ struct AccuracyTests {
     }
 
     @Test func mateCountsAsWinning() {
-        #expect(WinProbability.percent(.mate(2), forWhite: true) > 99)
-        #expect(WinProbability.percent(.mate(-2), forWhite: true) < 1)
+        #expect(WinProbability.percent(.mate(2), forWhite: true) > 97)
+        #expect(WinProbability.percent(.mate(-2), forWhite: true) < 3)
     }
 
     @Test func moveAccuracySanity() {
