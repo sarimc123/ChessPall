@@ -6,6 +6,7 @@ struct CoachBubble: View {
     let title: String
     let text: String
     let eval: String
+    var motifs: [String] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -18,6 +19,12 @@ struct CoachBubble: View {
             Text(text)
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
+            ForEach(motifs, id: \.self) { motif in
+                Label(motif, systemImage: "bolt.fill")
+                    .font(.caption.bold())
+                    .foregroundStyle(moveClass.color)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(10)
         .background(moveClass.color.opacity(0.14), in: .rect(cornerRadius: 8))

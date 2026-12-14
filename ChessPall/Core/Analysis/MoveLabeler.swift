@@ -36,6 +36,12 @@ nonisolated enum MoveLabeler {
             result.plies[i] = ply
         }
 
+        // Tactic tags need the final labels and the next ply's line, so they run second.
+        for i in result.plies.indices where i < game.plyCount {
+            let tags = TacticTagger.tags(plyIndex: i, analysis: result, game: game)
+            result.plies[i].motifs = tags.isEmpty ? nil : tags
+        }
+
         result.version = GameAnalysis.currentVersion
         result.openingName = opening
         result.bookPlies = lastBookPly

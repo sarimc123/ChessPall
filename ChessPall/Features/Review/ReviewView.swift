@@ -206,7 +206,8 @@ struct ReviewView: View {
                     CoachBubble(moveClass: ply.classification,
                                 title: "\(ply.playedSAN) · \(ply.classification.title)",
                                 text: viewModel.coachText ?? "",
-                                eval: ply.evalAfter.text)
+                                eval: ply.evalAfter.text,
+                                motifs: ply.motifs?.map(\.text) ?? [])
                     if viewModel.canRetry {
                         Button("Retry this move", systemImage: "arrow.counterclockwise") {
                             viewModel.toggleRetry(engine: environment.engine)

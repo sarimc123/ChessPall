@@ -55,6 +55,30 @@ nonisolated struct AttackMap {
         return copy
     }
 
+    /// For a bishop/rook/queen on `square`: the first two pieces on each of its lines.
+    func lineups(from square: Square) -> [(front: Piece, back: Piece)] {
+        guard let piece = board[square.rawValue] else { return [] }
+        let directions: [(Int, Int)] = switch piece.kind {
+        case .bishop: Self.diagonals
+        case .rook: Self.straights
+        case .queen: Self.diagonals + Self.straights
+        default: []
+        }
+        let file = square.rawValue % 8, rank = square.rawValue / 8
+        var result: [(front: Piece, back: Piece)] = []
+        for (df, dr) in directions {
+            var found: [Piece] = []
+            var f = file + df, r = rank + dr
+            while found.count < 2, let next = Self.square(f, r) {
+                if let hit = board[next.rawValue] { found.append(hit) }
+                f += df
+                r += dr
+            }
+            if found.count == 2 { result.append((front: found[0], back: found[1])) }
+        }
+        return result
+    }
+
     // MARK: Geometry
 
     private static let knightSteps = [(1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1), (-2, 1), (-1, 2)]
