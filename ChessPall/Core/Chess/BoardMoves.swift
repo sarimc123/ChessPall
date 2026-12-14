@@ -19,4 +19,26 @@ nonisolated enum BoardMoves {
         }
         return (position: board.position, move: move)
     }
+
+    /// Plays a UCI move like "e2e4" or "e7e8n" (promotion letter respected, queen if missing).
+    static func play(uci: String, in position: Position) -> (position: Position, move: Move)? {
+        guard uci.count >= 4 else { return nil }
+        let from = Square(String(uci.prefix(2)))
+        let to = Square(String(uci.dropFirst(2).prefix(2)))
+        var board = Board(position: position)
+        guard var move = board.move(pieceAt: from, to: to) else { return nil }
+        if move.piece.kind == .pawn, to.rank.value == 1 || to.rank.value == 8 {
+            move = board.completePromotion(of: move, to: promotion(uci.dropFirst(4).first))
+        }
+        return (position: board.position, move: move)
+    }
+
+    private static func promotion(_ letter: Character?) -> Piece.Kind {
+        switch letter {
+        case "r": .rook
+        case "b": .bishop
+        case "n": .knight
+        default: .queen
+        }
+    }
 }

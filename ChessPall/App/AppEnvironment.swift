@@ -10,6 +10,7 @@ final class AppEnvironment {
     let analysisQueue: AnalysisQueue
     let insights: InsightsStore
     let navigator = AppNavigator()
+    let puzzles = PuzzleStore()
 
     init(container: ModelContainer) {
         analysisQueue = AnalysisQueue(context: container.mainContext, engine: engine)

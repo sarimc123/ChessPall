@@ -32,6 +32,8 @@ struct RootView: View {
                 TodayView()
             case .progress:
                 ProgressPageView()
+            case .train:
+                TrainHomeView()
             case .games:
                 GamesListView()
             case .settings:
