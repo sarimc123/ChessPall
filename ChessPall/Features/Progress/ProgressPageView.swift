@@ -81,14 +81,13 @@ struct ProgressPageView: View {
                     Image(systemName: icon(task.kind)).frame(width: 18)
                     Text(task.title)
                     Spacer()
-                    Text(isLater(task, live) ? "Opening trainer (M9)" : task.frequency)
+                    Text(task.frequency)
                         .font(.caption).foregroundStyle(.secondary)
                     if let action = action(for: task, live) {
                         Button(action.label) { environment.navigator.train(action.request) }
                             .controlSize(.small)
                     }
                 }
-                .opacity(isLater(task, live) ? 0.5 : 1)
             }
             if !live.examples.isEmpty {
                 HStack {
@@ -178,11 +177,8 @@ struct ProgressPageView: View {
             return ("Start", .puzzles(theme: theme, title: area.title))
         }
         if task.id.hasSuffix(".deck") { return ("Review", .mistakes(tag: area.key)) }
+        if area.kind == .opening, task.kind == .drill { return ("Openings", .openings) }
         return nil
-    }
-
-    private func isLater(_ task: PlanTask, _ area: FocusArea) -> Bool {
-        task.kind == .drill && area.kind == .opening
     }
 
     private func section(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {

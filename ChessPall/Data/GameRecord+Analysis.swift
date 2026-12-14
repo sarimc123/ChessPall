@@ -16,4 +16,13 @@ extension GameRecord {
         myAccuracy = iAmWhite ? analysis.whiteAccuracy : analysis.blackAccuracy
         oppAccuracy = iAmWhite ? analysis.blackAccuracy : analysis.whiteAccuracy
     }
+
+    /// Your result as a score: 1 win, 0.5 draw, 0 loss.
+    var myScore: Double {
+        switch outcome {
+        case .win: 1
+        case .draw: 0.5
+        case .loss: 0
+        }
+    }
 }

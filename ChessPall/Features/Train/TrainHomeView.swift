@@ -16,6 +16,7 @@ struct TrainHomeView: View {
         case puzzles(PuzzleViewModel)
         case deck(MistakeDeckViewModel)
         case session(SessionViewModel)
+        case openings(OpeningsViewModel)
     }
 
     /// Lichess themes offered in the picker.
@@ -40,6 +41,8 @@ struct TrainHomeView: View {
                             onOpenGame: { environment.navigator.open($0) },
                             onExit: { close() })
                     .id(ObjectIdentifier(session))
+            case .openings(let openings):
+                OpeningsView(viewModel: openings) { close() }
             case nil:
                 home
             }
@@ -58,6 +61,7 @@ struct TrainHomeView: View {
             VStack(alignment: .leading, spacing: 24) {
                 sessionCard
                 deckCard
+                openingsCard
                 if installed { puzzleSection } else { setupCard }
             }
             .padding(24)
@@ -107,6 +111,19 @@ struct TrainHomeView: View {
             Spacer()
             Button("Review due (\(deck.due))") { handle(.mistakes(tag: nil)) }
                 .disabled(deck.due == 0)
+        }
+        .appCard()
+    }
+
+    private var openingsCard: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Openings").font(.title3.bold())
+                Text("Your repertoire from your analyzed games, with the moves that keep going wrong.")
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button("Open") { handle(.openings) }
         }
         .appCard()
     }
@@ -164,6 +181,8 @@ struct TrainHomeView: View {
             refreshDeck()
             let cards = MistakeDeck.due(context, tag: tag, limit: 20)
             start(.deck(MistakeDeckViewModel(cards: cards, engine: environment.engine, context: context)))
+        case .openings:
+            start(.openings(OpeningsViewModel()))
         case .session:
             let log = (todaysSession.flatMap { $0.completed ? nil : $0 }) ?? newSession()
             start(.session(SessionViewModel(log: log, store: environment.puzzles, engine: environment.engine,

@@ -11,6 +11,7 @@ final class AppNavigator {
         case session
         case puzzles(theme: String, title: String)
         case mistakes(tag: String?)
+        case openings
     }
 
     var sidebar: SidebarItem? = .today

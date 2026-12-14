@@ -56,7 +56,7 @@ nonisolated enum PlanBuilder {
         case .opening:
             return [PlanTask(id: key + ".review", kind: .review,
                              title: "Review your worst games in this opening up to move 12", perWeek: 1, needsTraining: false),
-                    PlanTask(id: key + ".drill", kind: .drill, title: "Drill your line (opening trainer)",
+                    PlanTask(id: key + ".drill", kind: .drill, title: "Check this line in Openings and fix your problem moves",
                              perWeek: 2, needsTraining: true)]
         case .conversion:
             return [review,

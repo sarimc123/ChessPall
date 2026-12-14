@@ -1,5 +1,5 @@
 # ChessPall — Plan & Project Context
-_Last updated: 2026-12-14 · Status: M7c done (drag, sounds, pieces, Chess.com-like look), next M8 (FM coach, optional)_
+_Last updated: 2026-12-14 · Status: M9a done (repertoire browser); M8 dropped; next M9b (drill + SRS)_
 
 ---
 
@@ -38,18 +38,18 @@ Give full contents for new files and minimal diffs for edits. Flag anything that
 **Stack**
 | Part | Choice |
 |---|---|
-| Platform | macOS 26+ (Apple silicon). Needed for Foundation Models |
+| Platform | macOS 26+ (Apple silicon) |
 | Language/UI | Swift 6, SwiftUI, Swift Concurrency (async/await, actors) |
 | Storage | SwiftData (games, analysis, plan, progress) + a separate read-only SQLite file (puzzles) |
 | Chess rules/PGN/FEN/SAN | `chesskit-swift` (Swift package, MIT) |
 | Engine | Stockfish 19, run as a child process speaking UCI |
-| Coach text | Templates (always) + Apple Foundation Models (optional, on-device) |
+| Coach text | Templates built from engine + code facts (no LLM) |
 | Data APIs | Chess.com Published-Data API, Lichess API, Lichess puzzle DB (CC0), Lichess tablebase |
 | Distribution | Built locally in Xcode, not notarized, no App Store, App Sandbox OFF |
 | Version control | GitHub (code only, no personal data or big binaries) |
 
 **Hard rules (for me and any AI writing code):**
-1. **Stockfish and code decide all chess facts.** The LLM only rewords facts it is given. Never ask the LLM which move is best or what the eval is.
+1. **Stockfish and code decide all chess facts.** No LLM in the app; coach text comes from templates filled with those facts.
 2. Engine work runs off the main thread, in one `actor UCIEngine`. UI never blocks.
 3. Views never call the network or the engine directly. They go View → ViewModel → Service.
 4. One main type per file, files under ~300 lines, names match the folder map in §4.
@@ -77,7 +77,7 @@ Give full contents for new files and minimal diffs for edits. Flag anything that
 | ➕ **Time/clock analysis** (time trouble, fast blunders) | Clock data is already in both sites' PGNs. |
 | ➕ **"Play it out" vs Stockfish** from a key moment (v2) | Practice converting or defending real positions from your games. |
 | ➕ **Conversion stat** (winning positions not won) | A common, fixable weakness. |
-| 🔁 Free-form "AI coach chat" → **grounded "Explain" text** | The on-device model has a small context and will make up chess. Grounded facts avoid that. |
+| 🔁 Free-form "AI coach chat" → **grounded template text** | An LLM would make up chess. Templates fed by Stockfish + code facts can't. |
 | ⏳ Brilliant moves, estimated game rating → v2 | Fun, but little training value and hard to tune. |
 | ⏳ Opening trainer, endgame trainer → after the core loop works | Bigger builds. The core loop delivers value first. |
 | ❌ Cloud sync / accounts | Single-user local app. Use backup export instead. |
@@ -110,7 +110,7 @@ Priority: **MVP** = first usable app · **v1** = full core loop · **v2** = extr
 | Label counts per player (like the review summary table) | MVP |
 | Best-move arrow + "Show best" + "Show moves" (step through best line) | MVP |
 | Key moments list (biggest swings), ↑/↓ to jump | MVP |
-| Coach bubble per move (label + one-line reason) | v1 (templates) → v1.5 (Foundation Models) |
+| Coach bubble per move (label + one-line reason) | v1 (templates) |
 | "Retry" a mistake inline (find the better move yourself) | v1 |
 | Review as White / Black / both | MVP |
 | Opening name + the move where you left theory | v1 |
@@ -118,7 +118,6 @@ Priority: **MVP** = first usable app · **v1** = full core loop · **v2** = extr
 | Clock graph: time per move, flags blunders under time pressure | v1 |
 | Motif tags on mistakes ("allowed fork", "missed mate in 2") | v1 |
 | Estimated performance rating for the game | v2 |
-| Game summary paragraph (FM-written from stats) | v2 |
 
 ### 3.3 Insights + plan
 | Feature | Priority |
@@ -175,6 +174,7 @@ CChessPall                         ← git repo root
 │  │  ├─ Games/        GamesListView, GamesListViewModel, ImportSheet (paste PGN in M1; usernames in M2)
 │  │  ├─ Review/       ReviewView, ReviewViewModel, MoveListView, EvalGraphView,
 │  │  │                KeyMomentsView, ClockGraphView, ReviewSummaryView
+│  │  ├─ Openings/     OpeningsView, OpeningsViewModel (opened from Train)
 │  │  ├─ Train/        TrainHomeView, PuzzleView, PuzzleViewModel, SessionView, SessionViewModel, MistakeDeckView, MistakeDeckViewModel,
 │  │  │                MistakeDeckView, OpeningTrainerView (v2), EndgameTrainerView (v2)
 │  │  ├─ Progress/     ProgressPageView, WeaknessChartView
@@ -192,9 +192,9 @@ CChessPall                         ← git repo root
 │  │  ├─ Tactics/      Motif (enum), MotifDetector (protocol), HangingPieceDetector,
 │  │  │                ForkDetector, PinDetector, SkewerDetector, DiscoveredAttackDetector,
 │  │  │                MateDetector, BackRankDetector, TacticTagger
-│  │  ├─ Coach/        MoveFacts, Explainer (protocol), TemplateExplainer,
-│  │  │                FMExplainer, ExplanationValidator
+│  │  ├─ Coach/        MoveFacts, TemplateExplainer
 │  │  ├─ Training/     Puzzle (+PuzzleChecker), PuzzleRating
+│  │  ├─ Openings/     Repertoire (+RepertoireGame/Node/Move/Problem)
 │  │  └─ Plan/         GameInput (+GameJump), GameDigest, FocusArea, WeaknessProfile, PlanBuilder, SessionBuilder (+SessionStep), SpacedRepetition (+SRSState)
 │  ├─ Services/
 │  │  ├─ ChessComClient.swift
@@ -445,7 +445,7 @@ For each Inaccuracy/Mistake/Blunder/Miss, run detectors on two lines:
 
 ## 7. Coach text (Stockfish facts → sentence)
 
-**Pipeline:** `GameAnalyzer` + `TacticTagger` → `MoveFacts` → `Explainer` → cached `coachText`
+**Pipeline:** `GameAnalyzer` + `TacticTagger` → `MoveFacts` → `TemplateExplainer` → coach text (built when a move is opened)
 
 ```swift
 struct MoveFacts: Codable {
@@ -460,46 +460,15 @@ struct MoveFacts: Codable {
     let phase: String
     let secondsLeft: Double?
 }
-protocol Explainer { func explain(_ f: MoveFacts) async -> String? }
 ```
 
-**Layer 1: `TemplateExplainer` (always on, instant, deterministic).** About 30 templates keyed by (label, top motif) cover most cases. Examples:
+**`TemplateExplainer` (instant, deterministic).** About 30 templates keyed by (label, top motif) cover most cases. Examples:
 - Miss + missed free rook → "{Actor} missed a free rook. {best} wins it."
 - Blunder + allowed fork → "{move} lets {reply} fork your {piece1} and {piece2}."
 - Missed mate → "{best} was mate in {n}."
 - Blunder + low clock → add "…with only {s}s left."
 
-**Layer 2: `FMExplainer` (optional, Apple Foundation Models, on-device, free).**
-- Use it for: more natural wording, the longer "why" on key moments, game summary paragraphs, and the weekly plan intro.
-- Don't use it for: picking moves, evaluating positions, or free chat about lines.
-- Limits: the on-device model has a 4,096-token context per session, and it needs Apple Intelligence enabled. Create a fresh session per explanation and send only the compact facts JSON.
-- **Validate** every output: each SAN move or square it mentions must appear in the facts, otherwise fall back to the template.
-- Generate lazily, only for moves the user actually opens, and cache the result in `PlyAnalysis.coachText`.
-
-```swift
-import FoundationModels
-
-@Generable struct CoachLine {
-    @Guide(description: "One or two short sentences for a club player. Use only the given facts.")
-    var text: String
-}
-
-final class FMExplainer: Explainer {
-    static let instructions = """
-    You explain chess moves using ONLY the JSON facts given. Never invent moves, squares, or evaluations.
-    Address the user as "you" and the opponent as "they". Max 2 sentences.
-    """
-    func explain(_ f: MoveFacts) async -> String? {
-        guard case .available = SystemLanguageModel.default.availability else { return nil }
-        let session = LanguageModelSession(instructions: Self.instructions)
-        guard let json = try? String(data: JSONEncoder().encode(f), encoding: .utf8),
-              let r = try? await session.respond(to: "Facts: \(json)", generating: CoachLine.self)
-        else { return nil }
-        return ExplanationValidator.isGrounded(r.content.text, in: f) ? r.content.text : nil
-    }
-}
-```
-**Verdict:** worth it as a light layer on top of templates. No model download and no server. If FM is unavailable, the app is identical except the wording is more repetitive.
+**No LLM layer.** An on-device model (Apple Foundation Models) was planned as M8 to reword templates; dropped 2026-12-14 (small model, little gain, invents chess).
 
 ---
 
@@ -602,10 +571,10 @@ Each milestone ends with something you can run.
 - [x] **M6 Insights + plan + dashboard:** `WeaknessProfile`, `PlanBuilder`, Today screen, Progress page.
 - [x] **M7 Training:** [M7a ✓ puzzle DB script, PuzzleStore, PuzzleView, puzzle rating, Train tab] [M7b ✓ MistakeCard deck + SRS, SessionBuilder, Today session, detector accuracy test] puzzle DB script + `PuzzleStore`, detector accuracy test vs puzzle themes (≥ 90%, moved from M5), `PuzzleView` (with the first-move gotcha), MistakeCard deck + SRS, `SessionBuilder`, puzzle rating.
 - [x] **M7c Board feel + look:** drag-and-drop pieces (click-to-move still works) on every interactive board (Retry, puzzles, later trainers); move / capture / check / wrong-move sounds with a mute toggle in Settings; real piece images (Staunty default + cburnett/Merida/California picker, credited in Settings) instead of Unicode glyphs; board color themes; app icon; visual pass on Today, Review and Train (spacing, cards, typography).
-- [ ] **M8 FM coach (optional):** `FMExplainer` + validator + caching, game summary paragraph.
-- [ ] **M9 Opening trainer (v2):** repertoire tree, drill mode, book-exit stats, optional explorer with token.
+- [ ] **M9 Opening trainer (v2):** [M9a ✓ repertoire tree from your analyzed games, Openings browser in Train, book-exit stats, problem moves with engine fix] [M9b: drill mode playing your lines + SRS on positions you get wrong, hooks in sessions] repertoire tree, drill mode, book-exit stats, optional explorer with token (skipped for now: needs a Lichess token).
 - [ ] **M10 Endgame trainer (v2):** `endgames.json` (Lucena, Philidor, opposition, KQ v K, KR v K, …), play vs Stockfish, tablebase check.
-- [ ] **M11 Extras (v2):** Brilliant, play-it-out vs limited Stockfish, estimated game rating, "Learn" mode for new tactics, JSON backup export/import.
+- [ ] **M11 Interface overhaul:** a full design pass over every screen once they all exist (Today, Games, Review, Train, Progress, opening + endgame trainers, Settings): layout, navigation, typography, motion, board framing, empty states, onboarding. ⚠️ **Before starting, Claude asks Usman design questions** (references he likes, what feels off today, density, colors, which screens matter most) and shows mockups before building.
+- [ ] **M12 Extras (v2):** Brilliant, play-it-out vs limited Stockfish, estimated game rating, "Learn" mode for new tactics, JSON backup export/import.
 
 ---
 
@@ -625,7 +594,7 @@ Each milestone ends with something you can run.
 
 ### 11.2 Git / GitHub
 - Make the repo **private** on GitHub and commit after each working step. Tag milestones (`v0.1-M1`, …).
-- GitHub is for **code**. Your games and progress live in `~/Library/Application Support/CheChessPallFor backups, use the JSON export (M11) or Time Machine.
+- GitHub is for **code**. Your games and progress live in `~/Library/Application Support/CheChessPallFor backups, use the JSON export (M12) or Time Machine.
 - `.gitignore`:
 ```
 # Xcode
@@ -661,7 +630,6 @@ Secrets.xcconfig
 | Big imports take hours to analyze | Background queue, newest first, default cap of 100 games |
 | Labels differ from Chess.com | Expected (different expected-points model); tune thresholds with your own games |
 | Motif false positives | Unit tests on Lichess puzzle fixtures; show a motif only when confident |
-| FM unavailable or making things up | Templates always work; validator rejects ungrounded text |
 | Licenses | Stockfish GPLv3, puzzles + openings CC0, piece set check, lichess-puzzler AGPL (ideas only) |
 
 ### 12.2 Open decisions (fill in)
@@ -734,6 +702,11 @@ Secrets.xcconfig
 | 2026-12-14 | Board input: one DragGesture handles click-click and drag-drop (moves > 4 pt = drag), both call the board's onTap; dropped moves skip the slide animation | No VM changes needed |
 | 2026-12-14 | Sounds: Lichess standard set; move/capture on every board position change (also ←/→ in Review), error on wrong tries, confirmation on solves; mute toggle | Lichess-like feel |
 | 2026-12-14 | One UI style only: Chess.com-like (forced dark, warm charcoal, green accent, chunky buttons, rounded font); the macOS option was dropped. Board themes: green, brown, blue, slate | User request |
+| 2026-12-14 | Big interface overhaul = M11, after the opening (M9) and endgame (M10) trainers exist, so one design pass covers every screen; Claude asks design questions first. Extras → M12 | Redesign once, not per screen |
+| 2026-12-14 | M8 (Foundation Models coach) dropped. Coach text stays template-only; milestone numbers kept (next is M9) | Small on-device model, 4K context, rewording only, risk of invented chess |
+| 2026-12-14 | Repertoire built from saved analyses (no PGN parsing): first 24 plies per game, nodes keyed by FEN without move counters, split by your color; off the main thread | Fast; uses engine labels already stored |
+| 2026-12-14 | Problem move = your move played 3+ times with ≥ 40% errors or ≥ 5% average Win% loss; fix = the engine's most common best move there | Only flags real habits |
+| 2026-12-14 | Openings lives inside Train (sidebar stays at 5 items); Progress opening tasks open it. Lichess explorer skipped (token needed) | §2 principles |
 | 2026-12-14 | Retry state in RetryViewModel (owned by ReviewViewModel); BoardView gains onTap/targets/selected/hint | Keeps ReviewViewModel near 300 lines |
 
 ### 12.4 Status log
@@ -756,3 +729,4 @@ Secrets.xcconfig
 | 2026-12-14 | M7a | build_puzzle_db.py, PuzzleStore (SQLite3), Puzzle/Checker/Rating, PuzzleAttempt, Train tab with focus/mixed/theme runs of 10, promotions in LineBuilder, tests | M7b | Run the script once on the Mac (needs brew zstd) |
 | 2026-12-14 | M7b | MistakeCard + SRS deck, SessionBuilder + SessionLog, session runner in Train, Today session card + streak/minutes/puzzle rating, Progress task buttons, detector accuracy tests | M7c board feel + look | Detector accuracy numbers TBD on first run |
 | 2026-12-14 | M7c | Drag-and-drop, Lichess sounds + mute, 4 piece sets (PNG), 4 board themes, Chess.com-like style, app icon, card/button pass on Today/Train/Progress, Credits | M8 FM coach | Review screen kept as is apart from the board |
+| 2026-12-14 | M9a | Repertoire tree + Openings browser (scores, errors, engine fixes, book exit), Train card, Progress hook, M8 removed from plan, tests | M9b drill + SRS | |
