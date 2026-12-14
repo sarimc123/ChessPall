@@ -1,16 +1,17 @@
 import ChessKit
 
-/// Tactic patterns. Mate / back-rank come in M5c.
+/// Tactic patterns.
 nonisolated enum Motif: String, Codable, Sendable, CaseIterable {
-    case hangingPiece, fork, pin, skewer, discoveredAttack
+    case hangingPiece, fork, pin, skewer, discoveredAttack, mate, backRankMate
 }
 
-/// One detected tactic in a single move.
+/// One detected tactic in a single move (or a mating line, for mates).
 nonisolated struct TacticFinding: Codable, Sendable, Equatable {
     let motif: Motif
     let moveSAN: String
     let piece: String          // the piece doing it ("knight")
     let targets: [String]      // most valuable first ("king", "rook")
+    var mateIn: Int? = nil     // mates only
 
     static func name(_ kind: Piece.Kind) -> String {
         switch kind {
@@ -45,23 +46,44 @@ nonisolated struct MotifTag: Codable, Sendable, Equatable {
 
     /// Short line for the coach bubble, e.g. "Allowed a fork: Nc7+ hits king and rook".
     var text: String {
+        if motif == .hangingPiece {
+            return kind == .missed ? "Missed winning a \(first): \(finding.moveSAN)"
+                                   : "Hung a \(first): \(finding.moveSAN) wins it"
+        }
+        return "\(kind == .missed ? "Missed" : "Allowed") \(detail)"
+    }
+
+    /// Full sentence for the coach text. `actor` is "You" or "They".
+    func sentence(actor: String) -> String {
+        if motif == .hangingPiece {
+            return kind == .missed ? "\(actor) missed winning a \(first) with \(finding.moveSAN)."
+                                   : "It leaves a \(first) hanging: \(finding.moveSAN) wins it."
+        }
+        return kind == .missed ? "\(actor) missed \(detail)." : "It allows \(detail)."
+    }
+
+    private var first: String { finding.targets.first ?? "piece" }
+    private var second: String { finding.targets.dropFirst().first ?? "piece" }
+
+    /// Everything after the verb: "a fork: Nc7+ hits king and rook".
+    private var detail: String {
         let f = finding
-        let verb = kind == .missed ? "Missed" : "Allowed"
-        let first = f.targets.first ?? "piece"
-        let second = f.targets.dropFirst().first ?? "piece"
         switch f.motif {
         case .hangingPiece:
-            return kind == .missed ? "Missed winning a \(first): \(f.moveSAN)" : "Hung a \(first): \(f.moveSAN) wins it"
+            return "a free \(first): \(f.moveSAN)"
         case .fork:
-            return "\(verb) a fork: \(f.moveSAN) hits \(f.targets.joined(separator: " and "))"
+            return "a fork: \(f.moveSAN) hits \(f.targets.joined(separator: " and "))"
         case .pin:
-            return "\(verb) a pin: \(f.moveSAN) pins the \(first) to the \(second)"
+            return "a pin: \(f.moveSAN) pins the \(first) to the \(second)"
         case .skewer:
-            return "\(verb) a skewer: \(f.moveSAN) hits the \(first), then the \(second)"
+            return "a skewer: \(f.moveSAN) hits the \(first), then the \(second)"
         case .discoveredAttack:
-            return first == "king"
-                ? "\(verb) a discovered check: \(f.moveSAN) uncovers the \(f.piece)"
-                : "\(verb) a discovered attack: \(f.moveSAN) uncovers the \(f.piece) on the \(first)"
+            return first == "king" ? "a discovered check: \(f.moveSAN) uncovers the \(f.piece)"
+                                   : "a discovered attack: \(f.moveSAN) uncovers the \(f.piece) on the \(first)"
+        case .mate:
+            return "mate in \(f.mateIn ?? 1): \(f.moveSAN)"
+        case .backRankMate:
+            return "a back-rank mate in \(f.mateIn ?? 1): \(f.moveSAN)"
         }
     }
 }

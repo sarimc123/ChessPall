@@ -1,5 +1,5 @@
 # ChessPall — Plan & Project Context
-_Last updated: 2026-12-14 · Status: M5b done (detectors + tags), next M5c (mate, back-rank, fixtures, coach text)_
+_Last updated: 2026-12-14 · Status: M5 done, next M6 (insights + plan + dashboard)_
 
 ---
 
@@ -592,9 +592,9 @@ Each milestone ends with something you can run.
 - [x] **M3 Engine + review core:** [M3a ✓] Stockfish found (app bundle, else Homebrew), UCIEngine + UCIParser + EngineScore/EngineLine, Settings test button. [M3b ✓] GameAnalyzer, Win%, accuracy, EP labels, Analyze button + badges. [M3c ✓] eval bar, eval graph, arrows, Show Line (Space), AnalysisQueue (newest 100). `UCIEngine`, `GameAnalyzer` (pass 1), Win%, accuracy, EP table labels, eval bar + graph, best-move arrow, Show best/Show moves, `AnalysisQueue`.
   _Done when:_ a 40-move blitz game analyzes in < 40 s and the labels look sensible.
 - [x] **M4 Review polish:** [M4a ✓ clarity: labeled arrows, label-colored highlight, line banner, sliding pieces; Book/Great/Miss; key moments ↑↓] [M4b ✓ phases, clock graph, summary tab, template coach text] [M4c ✓ Retry with clickable board] + CLARITY: one labeled arrow at a time, played-move arrow next to 'better' arrow, clear line-mode banner, piece animation. Forced/Book/Great/Miss, key moments, phases, clock parsing + clock graph, summary panel, `TemplateExplainer` coach bubble, Retry.
-- [ ] **M5 Tactics:** [M5a ✓ AttackMap + SEE] [M5b ✓ hanging/fork/pin/skewer/discovered detectors + TacticTagger + tags in coach bubble] [M5c: mate/back-rank, puzzle fixture tests, motif tags in coach text] attack map, SEE, detectors (hanging, fork, pin, skewer, discovered, mate, back-rank), `TacticTagger`, unit tests from puzzle fixtures (≥ 90% match on fixtures).
+- [x] **M5 Tactics:** [M5a ✓ AttackMap + SEE] [M5b ✓ hanging/fork/pin/skewer/discovered detectors + TacticTagger + tags in coach bubble] [M5c ✓ mate/back-rank, tags in coach text; puzzle-fixture accuracy test moved to M7] attack map, SEE, detectors (hanging, fork, pin, skewer, discovered, mate, back-rank), `TacticTagger`, unit tests from puzzle fixtures (≥ 90% match on fixtures).
 - [ ] **M6 Insights + plan + dashboard:** `WeaknessProfile`, `PlanBuilder`, Today screen, Progress page.
-- [ ] **M7 Training:** puzzle DB script + `PuzzleStore`, `PuzzleView` (with the first-move gotcha), MistakeCard deck + SRS, `SessionBuilder`, puzzle rating.
+- [ ] **M7 Training:** puzzle DB script + `PuzzleStore`, detector accuracy test vs puzzle themes (≥ 90%, moved from M5), `PuzzleView` (with the first-move gotcha), MistakeCard deck + SRS, `SessionBuilder`, puzzle rating.
 - [ ] **M8 FM coach (optional):** `FMExplainer` + validator + caching, game summary paragraph.
 - [ ] **M9 Opening trainer (v2):** repertoire tree, drill mode, book-exit stats, optional explorer with token.
 - [ ] **M10 Endgame trainer (v2):** `endgames.json` (Lucena, Philidor, opposition, KQ v K, KR v K, …), play vs Stockfish, tablebase check.
@@ -702,6 +702,9 @@ Secrets.xcconfig
 | 2026-12-14 | Detectors are enums with static find(TacticContext) instead of a MotifDetector protocol | Avoids protocol isolation issues under default MainActor; TacticTagger calls them in order |
 | 2026-12-14 | Tags: missed = detectors on the best move; allowed = detectors on the opponent's best reply (next ply's stored line). Errors only. Stored in PlyAnalysis.motifs (optional), GameAnalysis v4; old games tagged on open, no engine | Uses saved lines; cheap to change |
 | 2026-12-14 | Detector rules: fork/discovered targets = king, worth more than the attacker, or undefended (never pawns); fork/pin/skewer piece must be safe (opponent SEE = 0); skewer back piece worth more than slider or undefended | Fewer false positives |
+| 2026-12-14 | Mate tags from stored evals: missed = mover had mate before and not after; allowed = opponent has mate after and didn't before. Back-rank = mated on back rank, checked along it, ≥2 own pieces in front. GameAnalysis v5 | No engine rerun |
+| 2026-12-14 | Coach text: first tag (mates first) becomes the reason sentence for errors; bubble lists the other tags | No duplicate lines |
+| 2026-12-14 | Puzzle-fixture accuracy test moved to M7 | Needs the puzzle DB on the Mac; the dev sandbox has no Lichess access |
 | 2026-12-14 | Retry state in RetryViewModel (owned by ReviewViewModel); BoardView gains onTap/targets/selected/hint | Keeps ReviewViewModel near 300 lines |
 
 ### 12.4 Status log
@@ -719,3 +722,4 @@ Secrets.xcconfig
 | 2026-12-14 | M4c | Retry mode (R): clickable board, legal-move dots, hint, show answer, Stockfish-judged attempts; BoardMoves + RetryJudge + tests | M5 Tactics | ReviewViewModel at ~315 lines: split navigation out if it grows. LineBuilder still stops at promotions |
 | 2026-12-14 | M5a | AttackMap (attackers, rays, x-ray via moving), SEE (capture + bestCapture), tests | M5b detectors | Pseudo-legal: pinned pieces still count as attackers |
 | 2026-12-14 | M5b | Hanging, fork, pin, skewer, discovered-attack detectors; TacticTagger; motif lines in coach bubble; GameAnalysis v4 | M5c | Detectors only look at one move, so deeper combos aren't tagged yet |
+| 2026-12-14 | M5c | Missed/allowed mate + back-rank tags, tag sentence leads coach text, tests | M6 Insights + plan | Puzzle fixture test deferred to M7 |

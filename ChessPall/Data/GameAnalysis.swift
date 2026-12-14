@@ -3,7 +3,7 @@ import Foundation
 /// Per-game analysis, stored as JSON in GameRecord.analysisData.
 nonisolated struct GameAnalysis: Codable, Sendable {
     /// Bump when labeling logic changes. Older versions are relabeled from stored evals (no engine).
-    static let currentVersion = 4
+    static let currentVersion = 5
 
     var version = GameAnalysis.currentVersion
     var depth: Int
@@ -32,5 +32,5 @@ nonisolated struct PlyAnalysis: Codable, Sendable {
     var winAfter: Double                // mover POV, 0–100
     var accuracy: Double
     var classification: MoveClass
-    var motifs: [MotifTag]? = nil      // errors only: tactics missed / allowed (v4)
+    var motifs: [MotifTag]? = nil      // errors only: tactics missed / allowed (v4; mates v5)
 }

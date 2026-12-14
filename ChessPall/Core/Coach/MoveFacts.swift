@@ -18,6 +18,7 @@ nonisolated struct MoveFacts: Codable, Sendable {
     let secondsLeft: Double?
     let secondsSpent: Double?
     let openingName: String?
+    var motifs: [MotifTag] = []     // tactics missed / allowed, most important first
 }
 
 extension MoveFacts {
@@ -56,7 +57,8 @@ extension MoveFacts {
             phase: PhaseDetector.phase(ofPly: i + 1, starts: analysis.phaseStartPlies),
             secondsLeft: clock.flatMap { i < $0.clockAfter.count ? $0.clockAfter[i] : nil },
             secondsSpent: clock.flatMap { i < $0.spent.count ? $0.spent[i] : nil },
-            openingName: analysis.openingName)
+            openingName: analysis.openingName,
+            motifs: ply.motifs ?? [])
     }
 
     /// Mate distance from the mover's point of view (> 0 = mover mates).

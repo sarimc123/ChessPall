@@ -25,7 +25,7 @@ nonisolated enum TemplateExplainer {
         case .good:
             sentences = ["\(move) is fine. \(best) was a little more precise."]
         case .inaccuracy:
-            sentences = ["\(move) is a bit loose. \(best) was better."]
+            sentences = ["\(move) is a bit loose.", f.motifs.first?.sentence(actor: f.actor) ?? "\(best) was better."]
         case .mistake, .miss, .blunder:
             sentences = [lead(f), reason(f, best: best)]
         }
@@ -43,6 +43,7 @@ nonisolated enum TemplateExplainer {
     }
 
     private static func reason(_ f: MoveFacts, best: String) -> String {
+        if let tag = f.motifs.first { return tag.sentence(actor: f.actor) }
         if let n = f.mateAgainst { return "It allows mate in \(n)." }
         if let n = f.mateFor { return "\(best) was mate in \(n)." }
         if let swing = f.materialSwing, swing >= 2 {

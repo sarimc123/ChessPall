@@ -16,7 +16,8 @@ nonisolated enum TacticTagger {
         let ply = analysis.plies[i]
         guard ply.classification.isError else { return [] }
 
-        var tags: [MotifTag] = []
+        // Mates first: they matter most and the coach sentence uses the first tag.
+        var tags = MateDetector.tags(plyIndex: i, analysis: analysis, game: game)
         if let best = LineBuilder.play(Array(ply.bestLineUCI.prefix(1)), from: game.positions[i]).first {
             tags += findings(move: best.move, before: game.positions[i], after: best.position)
                 .map { MotifTag(.missed, $0) }

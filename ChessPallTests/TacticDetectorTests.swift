@@ -63,3 +63,41 @@ struct TacticDetectorTests {
         #expect(MotifTag(.missed, free).text == "Missed winning a knight: Rxe5")
     }
 }
+
+struct MateAndCoachTests {
+
+    private func mate(_ fen: String, _ from: String, _ to: String) throws -> (Position, Move) {
+        let start = try #require(Position(fen: fen))
+        let played = try #require(BoardMoves.play(from: Square(from), to: Square(to), in: start))
+        #expect(played.move.checkState == .checkmate)
+        return (played.position, played.move)
+    }
+
+    @Test func backRankMate() throws {
+        let (position, move) = try mate("6k1/5ppp/8/8/8/8/8/4R1K1 w - - 0 1", "e1", "e8")
+        #expect(MateDetector.isBackRankMate(position, lastMove: move))
+    }
+
+    @Test func backRankNeedsOwnPiecesInTheWay() throws {
+        // Mate on the back rank, but the king is boxed in by the white king, not its own pawns.
+        let (position, move) = try mate("7k/8/6K1/8/8/8/8/Q7 w - - 0 1", "a1", "a8")
+        #expect(!MateDetector.isBackRankMate(position, lastMove: move))
+    }
+
+    @Test func mateTagText() {
+        let finding = TacticFinding(motif: .backRankMate, moveSAN: "Re8#", piece: "rook",
+                                    targets: ["king"], mateIn: 1)
+        #expect(MotifTag(.allowed, finding).text == "Allowed a back-rank mate in 1: Re8#")
+        #expect(MotifTag(.missed, finding).sentence(actor: "You") == "You missed a back-rank mate in 1: Re8#.")
+    }
+
+    @Test func coachTextUsesTopTag() {
+        let fork = TacticFinding(motif: .fork, moveSAN: "Nc7+", piece: "knight", targets: ["king", "rook"])
+        let facts = MoveFacts(actor: "You", moveSAN: "Kd1", label: .blunder, bestSAN: "Ke2", bestLineSAN: [],
+                              winBefore: 50, winAfter: 10, onlyMoveGap: nil, materialSwing: 5,
+                              mateFor: nil, mateAgainst: nil, phase: .middlegame,
+                              secondsLeft: nil, secondsSpent: nil, openingName: nil,
+                              motifs: [MotifTag(.allowed, fork)])
+        #expect(TemplateExplainer.text(for: facts) == "Kd1 is a blunder. It allows a fork: Nc7+ hits king and rook.")
+    }
+}

@@ -207,7 +207,7 @@ struct ReviewView: View {
                                 title: "\(ply.playedSAN) · \(ply.classification.title)",
                                 text: viewModel.coachText ?? "",
                                 eval: ply.evalAfter.text,
-                                motifs: ply.motifs?.map(\.text) ?? [])
+                                motifs: ply.motifs?.dropFirst().map(\.text) ?? [])
                     if viewModel.canRetry {
                         Button("Retry this move", systemImage: "arrow.counterclockwise") {
                             viewModel.toggleRetry(engine: environment.engine)
