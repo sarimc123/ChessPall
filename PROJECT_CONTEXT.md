@@ -1,5 +1,5 @@
 # ChessPall — Plan & Project Context
-_Last updated: 2026-12-14 · Status: M4 done (M4c Retry), next M5 Tactics_
+_Last updated: 2026-12-14 · Status: M5a done (AttackMap + SEE), next M5b (detectors)_
 
 ---
 
@@ -592,7 +592,7 @@ Each milestone ends with something you can run.
 - [x] **M3 Engine + review core:** [M3a ✓] Stockfish found (app bundle, else Homebrew), UCIEngine + UCIParser + EngineScore/EngineLine, Settings test button. [M3b ✓] GameAnalyzer, Win%, accuracy, EP labels, Analyze button + badges. [M3c ✓] eval bar, eval graph, arrows, Show Line (Space), AnalysisQueue (newest 100). `UCIEngine`, `GameAnalyzer` (pass 1), Win%, accuracy, EP table labels, eval bar + graph, best-move arrow, Show best/Show moves, `AnalysisQueue`.
   _Done when:_ a 40-move blitz game analyzes in < 40 s and the labels look sensible.
 - [x] **M4 Review polish:** [M4a ✓ clarity: labeled arrows, label-colored highlight, line banner, sliding pieces; Book/Great/Miss; key moments ↑↓] [M4b ✓ phases, clock graph, summary tab, template coach text] [M4c ✓ Retry with clickable board] + CLARITY: one labeled arrow at a time, played-move arrow next to 'better' arrow, clear line-mode banner, piece animation. Forced/Book/Great/Miss, key moments, phases, clock parsing + clock graph, summary panel, `TemplateExplainer` coach bubble, Retry.
-- [ ] **M5 Tactics:** attack map, SEE, detectors (hanging, fork, pin, skewer, discovered, mate, back-rank), `TacticTagger`, unit tests from puzzle fixtures (≥ 90% match on fixtures).
+- [ ] **M5 Tactics:** [M5a ✓ AttackMap + SEE] [M5b: hanging/fork/pin/skewer/discovered detectors + TacticTagger] [M5c: mate/back-rank, puzzle fixture tests, motif tags in coach text] attack map, SEE, detectors (hanging, fork, pin, skewer, discovered, mate, back-rank), `TacticTagger`, unit tests from puzzle fixtures (≥ 90% match on fixtures).
 - [ ] **M6 Insights + plan + dashboard:** `WeaknessProfile`, `PlanBuilder`, Today screen, Progress page.
 - [ ] **M7 Training:** puzzle DB script + `PuzzleStore`, `PuzzleView` (with the first-move gotcha), MistakeCard deck + SRS, `SessionBuilder`, puzzle rating.
 - [ ] **M8 FM coach (optional):** `FMExplainer` + validator + caching, game summary paragraph.
@@ -697,6 +697,8 @@ Secrets.xcconfig
 | 2026-12-13 | Win%: cp clamped ±1000; mate n → (21−min(10,abs n))×100 cp (Lichess) | Matches Lichess |
 | 2026-12-14 | Retry: any Inaccuracy/Mistake/Miss/Blunder (both sides); click-to-move only (drag later); auto-queen | Small first step |
 | 2026-12-14 | Retry judging: best/game move need no engine; others go depth 16 / 400 ms, MultiPV 2, graded with MoveClassifier vs PlyAnalysis.winBefore; Excellent/Good = solved | Hard rule 1; same thresholds as labels |
+| 2026-12-14 | M5 split: M5a building blocks, M5b detectors + tagger, M5c mate/back-rank + fixtures + coach text | Smaller steps |
+| 2026-12-14 | AttackMap is pseudo-legal (ignores pins/checks), own 64-square array, independent of ChessKit move gen; SEE uses king = 100 and least-valuable-attacker swap with x-rays | Simple, fast, testable |
 | 2026-12-14 | Retry state in RetryViewModel (owned by ReviewViewModel); BoardView gains onTap/targets/selected/hint | Keeps ReviewViewModel near 300 lines |
 
 ### 12.4 Status log
@@ -712,3 +714,4 @@ Secrets.xcconfig
 | 2026-12-13 | M4a | Clarity pass, Book/Great/Miss, opening name, key moments | M4b | Files now written via Terminal heredocs to avoid paste mix-ups |
 | 2026-12-13 | M4b | Phases, clock graph, summary tab, template coach text | M4c Retry | |
 | 2026-12-14 | M4c | Retry mode (R): clickable board, legal-move dots, hint, show answer, Stockfish-judged attempts; BoardMoves + RetryJudge + tests | M5 Tactics | ReviewViewModel at ~315 lines: split navigation out if it grows. LineBuilder still stops at promotions |
+| 2026-12-14 | M5a | AttackMap (attackers, rays, x-ray via moving), SEE (capture + bestCapture), tests | M5b detectors | Pseudo-legal: pinned pieces still count as attackers |
