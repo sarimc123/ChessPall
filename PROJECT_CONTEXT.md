@@ -597,6 +597,7 @@ Each milestone ends with something you can run.
 - [x] **M5 Tactics:** [M5a ✓ AttackMap + SEE] [M5b ✓ hanging/fork/pin/skewer/discovered detectors + TacticTagger + tags in coach bubble] [M5c ✓ mate/back-rank, tags in coach text; puzzle-fixture accuracy test moved to M7] attack map, SEE, detectors (hanging, fork, pin, skewer, discovered, mate, back-rank), `TacticTagger`, unit tests from puzzle fixtures (≥ 90% match on fixtures).
 - [x] **M6 Insights + plan + dashboard:** `WeaknessProfile`, `PlanBuilder`, Today screen, Progress page.
 - [ ] **M7 Training:** [M7a ✓ puzzle DB script, PuzzleStore, PuzzleView, puzzle rating, Train tab] [M7b: MistakeCard deck + SRS, SessionBuilder, Today session, detector accuracy test] puzzle DB script + `PuzzleStore`, detector accuracy test vs puzzle themes (≥ 90%, moved from M5), `PuzzleView` (with the first-move gotcha), MistakeCard deck + SRS, `SessionBuilder`, puzzle rating.
+- [ ] **M7c Board feel + look:** drag-and-drop pieces (click-to-move still works) on every interactive board (Retry, puzzles, later trainers); move / capture / check / wrong-move sounds with a mute toggle in Settings; real piece images (cburnett SVG set, CC BY-SA, credited in About) instead of Unicode glyphs; board color themes; app icon; visual pass on Today, Review and Train (spacing, cards, typography).
 - [ ] **M8 FM coach (optional):** `FMExplainer` + validator + caching, game summary paragraph.
 - [ ] **M9 Opening trainer (v2):** repertoire tree, drill mode, book-exit stats, optional explorer with token.
 - [ ] **M10 Endgame trainer (v2):** `endgames.json` (Lucena, Philidor, opposition, KQ v K, KR v K, …), play vs Stockfish, tablebase check.
@@ -718,6 +719,7 @@ Secrets.xcconfig
 | 2026-12-14 | Puzzle rating: Elo with K 40 (<20 tries) / 24 (<100) / 16; start 1500; solved = right first time with no hint; skip = miss. Stored as PuzzleAttempt.ratingAfter (newest row = current) | Simple, history for free |
 | 2026-12-14 | Puzzle moves: exact solution move, or any mating move (Lichess rule); promotion piece taken from the solution. LineBuilder now plays promotions via BoardMoves.play(uci:) | Fixes the M3c TODO |
 | 2026-12-14 | Focus area themes map 1:1 to Lichess themes except 'mate' → mateIn2 | Our motif keys already use Lichess names |
+| 2026-12-14 | Added M7c (drag, sounds, piece set, visual pass) right after M7b | Board is used constantly from M7 on; glyph pieces + silent moves feel unfinished |
 | 2026-12-14 | Retry state in RetryViewModel (owned by ReviewViewModel); BoardView gains onTap/targets/selected/hint | Keeps ReviewViewModel near 300 lines |
 
 ### 12.4 Status log
