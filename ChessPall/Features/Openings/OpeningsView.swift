@@ -5,6 +5,7 @@ import ChessKit
 struct OpeningsView: View {
     let viewModel: OpeningsViewModel
     let onDone: () -> Void
+    var onDrill: ((Bool) -> Void)? = nil      // asWhite
 
     var body: some View {
         @Bindable var model = viewModel
@@ -164,7 +165,14 @@ struct OpeningsView: View {
     private var repertoireSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Your \(viewModel.asWhite ? "White" : "Black") repertoire").font(.headline)
-            Text("\(viewModel.choices.count) positions with a chosen move.").font(.callout)
+            Text("\(viewModel.choices.count) positions with a chosen move · \(viewModel.choices.values.filter(\.isDue).count) due to drill.").font(.callout)
+            if let onDrill, !viewModel.choices.isEmpty {
+                Button("Drill my \(viewModel.asWhite ? "White" : "Black") lines") {
+                    viewModel.cancel()
+                    onDrill(viewModel.asWhite)
+                }
+                .appPrimaryButton()
+            }
             if let progress = viewModel.buildProgress {
                 ProgressView(value: Double(progress.done), total: Double(max(1, progress.total)))
                 Text("Checking position \(progress.done) of \(progress.total) with Stockfish…")

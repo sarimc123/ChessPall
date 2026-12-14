@@ -9,6 +9,7 @@ final class SessionViewModel {
     enum Current {
         case mistakes(MistakeDeckViewModel)
         case puzzles(PuzzleViewModel)
+        case openings(OpeningDrillViewModel)
         case review(GameJump, String)
         case done
     }
@@ -49,6 +50,7 @@ final class SessionViewModel {
         try? context.save()
         if case .mistakes(let deck) = current { deck.cancel() }
         if case .puzzles(let run) = current { run.cancel() }
+        if case .openings(let drill) = current { drill.cancel() }
     }
 
     private func startStep() {
@@ -70,6 +72,8 @@ final class SessionViewModel {
                 current = .mistakes(MistakeDeckViewModel(title: "Warm-up: your mistakes", cards: cards,
                                                          engine: engine, context: context))
             }
+        case .openings(let count):
+            current = .openings(OpeningDrillViewModel(title: "Openings", context: context, limit: count))
         case .puzzles(let theme, let title, let count):
             current = .puzzles(PuzzleViewModel(title: title, theme: theme, count: count, store: store, context: context))
         case .review(let jump, let title):

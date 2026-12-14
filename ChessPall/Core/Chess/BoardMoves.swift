@@ -41,4 +41,15 @@ nonisolated enum BoardMoves {
         default: .queen
         }
     }
+
+    /// Every legal move for the side to move, as UCI (pawns promote to a queen).
+    static func allMoves(in position: Position) -> [String] {
+        let board = Board(position: position)
+        return position.pieces.filter { $0.color == position.sideToMove }.flatMap { piece in
+            board.legalMoves(forPieceAt: piece.square).map { to in
+                let promotes = piece.kind == .pawn && (to.rank.value == 1 || to.rank.value == 8)
+                return piece.square.notation + to.notation + (promotes ? "q" : "")
+            }
+        }
+    }
 }

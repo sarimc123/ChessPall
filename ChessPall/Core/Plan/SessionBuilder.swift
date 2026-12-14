@@ -3,26 +3,29 @@ import Foundation
 /// One part of a training session.
 nonisolated enum SessionStep: Codable, Sendable, Hashable {
     case mistakes(count: Int)
+    case openings(count: Int)
     case puzzles(theme: String?, title: String, count: Int)
     case review(jump: GameJump, title: String)
 
     var title: String {
         switch self {
         case .mistakes(let count): "\(count) of your mistakes"
+        case .openings(let count): "Openings · \(count) lines"
         case .puzzles(_, let title, let count): "\(count) puzzles · \(title)"
         case .review(_, let title): title
         }
     }
 }
 
-/// Builds a session (§8.3): warm-up due mistakes, focus puzzles, then one review from a recent loss.
+/// Builds a session (§8.3): warm-up due mistakes, due opening lines, focus puzzles, then one review from a recent loss.
 nonisolated enum SessionBuilder {
 
     static let minuteOptions = [15, 20, 30, 45]
 
-    /// About 1.5 min per mistake card, 1 min per puzzle, 3 min for the review.
+    /// About 1.5 min per mistake card, 1 min per opening line, 1 min per puzzle, 3 min for the review.
     static func build(minutes: Int, dueCards: Int, focus: [(title: String, theme: String)],
-                      review: (jump: GameJump, opponent: String)?, puzzlesAvailable: Bool) -> [SessionStep] {
+                      review: (jump: GameJump, opponent: String)?, puzzlesAvailable: Bool,
+                      dueOpenings: Int = 0) -> [SessionStep] {
         var steps: [SessionStep] = []
         var budget = Double(minutes)
 
@@ -32,6 +35,12 @@ nonisolated enum SessionBuilder {
         if cards > 0 {
             steps.append(.mistakes(count: cards))
             budget -= Double(cards) * 1.5
+        }
+
+        if dueOpenings > 0 {
+            let lines = min(dueOpenings, 4)
+            steps.append(.openings(count: lines))
+            budget -= Double(lines)
         }
 
         let puzzles = puzzlesAvailable ? max(0, Int(budget - reviewMinutes)) : 0

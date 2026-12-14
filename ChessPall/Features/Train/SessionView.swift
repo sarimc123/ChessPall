@@ -17,6 +17,9 @@ struct SessionView: View {
             case .puzzles(let run):
                 PuzzleView(viewModel: run) { viewModel.finishStep() }
                     .id(ObjectIdentifier(run))
+            case .openings(let drill):
+                OpeningDrillView(viewModel: drill) { viewModel.finishStep() }
+                    .id(ObjectIdentifier(drill))
             case .review(let jump, let title):
                 reviewStep(jump, title)
             case .done:

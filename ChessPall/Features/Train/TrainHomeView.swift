@@ -11,12 +11,14 @@ struct TrainHomeView: View {
     @State private var active: Active?
     @State private var installed = PuzzleStore.isInstalled
     @State private var deck: (total: Int, due: Int) = (0, 0)
+    @State private var openingDue = 0
 
     private enum Active {
         case puzzles(PuzzleViewModel)
         case deck(MistakeDeckViewModel)
         case session(SessionViewModel)
         case openings(OpeningsViewModel)
+        case openingDrill(OpeningDrillViewModel)
     }
 
     /// Lichess themes offered in the picker.
@@ -42,7 +44,12 @@ struct TrainHomeView: View {
                             onExit: { close() })
                     .id(ObjectIdentifier(session))
             case .openings(let openings):
-                OpeningsView(viewModel: openings) { close() }
+                OpeningsView(viewModel: openings, onDone: { close() }, onDrill: { white in
+                    start(.openingDrill(OpeningDrillViewModel(title: "Drill: as \(white ? "White" : "Black")",
+                                                              context: context, color: white)))
+                })
+            case .openingDrill(let drill):
+                OpeningDrillView(viewModel: drill) { close() }.id(ObjectIdentifier(drill))
             case nil:
                 home
             }
@@ -96,7 +103,7 @@ struct TrainHomeView: View {
                     handle(.session)
                 }
                 .appPrimaryButton()
-                .disabled(!installed && deck.due == 0)
+                .disabled(!installed && deck.due == 0 && openingDue == 0)
             }
         }
         .appCard(tint: .accentColor)
@@ -123,6 +130,8 @@ struct TrainHomeView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
+            Button("Drill (\(openingDue) due)") { handle(.openingDrill) }
+                .disabled(openingDue == 0)
             Button("Open") { handle(.openings) }
         }
         .appCard()
@@ -181,6 +190,8 @@ struct TrainHomeView: View {
             refreshDeck()
             let cards = MistakeDeck.due(context, tag: tag, limit: 20)
             start(.deck(MistakeDeckViewModel(cards: cards, engine: environment.engine, context: context)))
+        case .openingDrill:
+            start(.openingDrill(OpeningDrillViewModel(context: context)))
         case .openings:
             start(.openings(OpeningsViewModel(engine: environment.engine, context: context)))
         case .session:
@@ -198,7 +209,7 @@ struct TrainHomeView: View {
         let loss = profile.games.first { $0.score == 0 && $0.worst != nil }
         let steps = SessionBuilder.build(minutes: minutes, dueCards: deck.due, focus: focus,
                                          review: loss.map { (jump: $0.worst!, opponent: $0.opponent) },
-                                         puzzlesAvailable: installed)
+                                         puzzlesAvailable: installed, dueOpenings: openingDue)
         let log = SessionLog(minutes: minutes, steps: steps)
         context.insert(log)
         try? context.save()
@@ -212,6 +223,7 @@ struct TrainHomeView: View {
     private func close() {
         if case .session(let session) = active { session.pause() }
         if case .openings(let openings) = active { openings.cancel() }
+        if case .openingDrill(let drill) = active { drill.cancel() }
         active = nil
         refreshDeck()
     }
@@ -219,5 +231,7 @@ struct TrainHomeView: View {
     private func refreshDeck() {
         MistakeDeck.sync(context)
         deck = MistakeDeck.counts(context)
+        let now = Date.now
+        openingDue = (try? context.fetchCount(FetchDescriptor<RepertoireChoice>(predicate: #Predicate { $0.due <= now }))) ?? 0
     }
 }
