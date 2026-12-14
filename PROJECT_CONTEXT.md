@@ -1,5 +1,5 @@
 # ChessPall — Plan & Project Context
-_Last updated: 2026-12-13 · Status: M2 done, next M3_
+_Last updated: 2026-12-13 · Status: M3a done, next M3b_
 
 ---
 
@@ -576,7 +576,7 @@ Each milestone ends with something you can run.
 - [x] **M0 Setup:** Xcode project (§11), git repo, folder groups, this file committed.
 - [x] **M1 Board + PGN viewer:** add the ChessKit package, `BoardView`, move list, paste PGN, step through moves, flip.
 - [x] **M2 Import:** `ChessComClient`, `LichessClient`, `ImportService`, SwiftData models, games list with filters, dedupe, incremental sync.
-- [ ] **M3 Engine + review core:** Stockfish binary added (Copy Files phase), launches and replies `uciok`, `UCIEngine`, `GameAnalyzer` (pass 1), Win%, accuracy, EP table labels, eval bar + graph, best-move arrow, Show best/Show moves, `AnalysisQueue`.
+- [ ] **M3 Engine + review core:** [M3a ✓] Stockfish found (app bundle, else Homebrew), UCIEngine + UCIParser + EngineScore/EngineLine, Settings test button. [M3b] GameAnalyzer, Win%, accuracy, EP labels. [M3c] `UCIEngine`, `GameAnalyzer` (pass 1), Win%, accuracy, EP table labels, eval bar + graph, best-move arrow, Show best/Show moves, `AnalysisQueue`.
   _Done when:_ a 40-move blitz game analyzes in < 40 s and the labels look sensible.
 - [ ] **M4 Review polish:** Forced/Book/Great/Miss, key moments, phases, clock parsing + clock graph, summary panel, `TemplateExplainer` coach bubble, Retry.
 - [ ] **M5 Tactics:** attack map, SEE, detectors (hanging, fork, pin, skewer, discovered, mate, back-rank), `TacticTagger`, unit tests from puzzle fixtures (≥ 90% match on fixtures).
@@ -663,6 +663,9 @@ Secrets.xcconfig
 | 2026-12-13 | SwiftData store at ~/Library/Application Support/ChessPall/ChessPall.store | Outside repo, app-specific |
 | 2026-12-13 | GameRecord gains rated, myRating, oppRating | Rated filter + rating context for plan |
 | 2026-12-13 | Lichess token + KeychainStore deferred to v1 | Not needed for public game export |
+| 2026-12-13 | Stockfish from Homebrew (/opt/homebrew/bin) unless a bundled binary exists | Simpler than Copy Files phase; bundle later if sharing |
+| 2026-12-13 | M3 split into M3a (engine), M3b (analysis + labels), M3c (UI + queue) | Smaller steps |
+| 2026-12-13 | AppEnvironment holds the single UCIEngine, injected via .environment | Hard rule 2 |
 
 ### 12.4 Status log
 | Date | Milestone | Done | Next | Notes |
@@ -671,3 +674,4 @@ Secrets.xcconfig
 | 2026-12-13 | M0 | Xcode project + private GitHub repo linked | M1 | gh CLI used for remote |
 | 2026-12-13 | M1 | Board, move list, paste/drop PGN, flip, keyboard nav | M2 Import | PGNLoader strips result token + collapses blank lines (ChessKit parser quirks) |
 | 2026-12-13 | M2 | Chess.com + Lichess sync, SwiftData GameRecord, games list + filters, dedupe, incremental, Settings | M3 Engine | Paste/drop PGN moved to Games list |
+| 2026-12-13 | M3a | Stockfish via UCI actor, parser + tests, Settings engine test | M3b GameAnalyzer | SIGPIPE ignored so a dead engine can't crash the app |
