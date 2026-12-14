@@ -1,13 +1,22 @@
 import SwiftUI
 import SwiftData
 
-/// Train tab: puzzles for this week's focus, mixed puzzles, or any theme.
+/// Train tab: today's session, your mistake deck, focus / mixed / theme puzzles.
 struct TrainHomeView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.modelContext) private var context
     @Query(sort: \PuzzleAttempt.date, order: .reverse) private var attempts: [PuzzleAttempt]
-    @State private var session: PuzzleViewModel?
+    @Query(sort: \SessionLog.date, order: .reverse) private var sessions: [SessionLog]
+    @AppStorage(SettingsKeys.sessionMinutes) private var minutes = 20
+    @State private var active: Active?
     @State private var installed = PuzzleStore.isInstalled
+    @State private var deck: (total: Int, due: Int) = (0, 0)
+
+    private enum Active {
+        case puzzles(PuzzleViewModel)
+        case deck(MistakeDeckViewModel)
+        case session(SessionViewModel)
+    }
 
     /// Lichess themes offered in the picker.
     private static let themes: [(key: String, title: String)] = [
@@ -20,19 +29,36 @@ struct TrainHomeView: View {
     ]
 
     var body: some View {
-        if let session {
-            PuzzleView(viewModel: session) { self.session = nil }
-                .id(ObjectIdentifier(session))
-                .navigationTitle("Train")
-        } else {
-            home.navigationTitle("Train")
+        Group {
+            switch active {
+            case .puzzles(let run):
+                PuzzleView(viewModel: run) { close() }.id(ObjectIdentifier(run))
+            case .deck(let deck):
+                MistakeDeckView(viewModel: deck) { close() }.id(ObjectIdentifier(deck))
+            case .session(let session):
+                SessionView(viewModel: session,
+                            onOpenGame: { environment.navigator.open($0) },
+                            onExit: { close() })
+                    .id(ObjectIdentifier(session))
+            case nil:
+                home
+            }
+        }
+        .navigationTitle("Train")
+        .task { refreshDeck() }
+        .onChange(of: environment.navigator.pendingTrain, initial: true) { _, request in
+            guard let request else { return }
+            environment.navigator.pendingTrain = nil
+            handle(request)
         }
     }
 
     private var home: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                if installed { puzzleHome } else { setupCard }
+                sessionCard
+                deckCard
+                if installed { puzzleSection } else { setupCard }
             }
             .padding(24)
             .frame(maxWidth: 900, alignment: .leading)
@@ -42,38 +68,79 @@ struct TrainHomeView: View {
 
     // MARK: Sections
 
+    private var sessionCard: some View {
+        let today = todaysSession
+        return VStack(alignment: .leading, spacing: 10) {
+            Text(today.map { $0.completed ? "Today's session is done ✓" : "Continue today's session" }
+                 ?? "Today's session").font(.title2.bold())
+            if let today, !today.completed, today.steps.indices.contains(today.stepIndex) {
+                Text("Step \(today.stepIndex + 1) of \(today.steps.count) · \(today.steps[today.stepIndex].title)")
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("Due mistakes first, then puzzles for this week's focus, then one review from a recent loss.")
+                    .foregroundStyle(.secondary)
+            }
+            HStack {
+                if today == nil || today?.completed == true {
+                    Picker("Length", selection: $minutes) {
+                        ForEach(SessionBuilder.minuteOptions, id: \.self) { Text("\($0) min").tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+                }
+                Button(today.map { $0.completed ? "Another session" : "Continue" } ?? "Start session") {
+                    handle(.session)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(!installed && deck.due == 0)
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.accentColor.opacity(0.1), in: .rect(cornerRadius: 12))
+    }
+
+    private var deckCard: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("My mistakes").font(.title3.bold())
+                Text("\(deck.total) cards from your games · \(deck.due) due").foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button("Review due (\(deck.due))") { handle(.mistakes(tag: nil)) }
+                .disabled(deck.due == 0)
+        }
+    }
+
     @ViewBuilder
-    private var puzzleHome: some View {
+    private var puzzleSection: some View {
         let rating = attempts.first?.ratingAfter ?? PuzzleRating.start
         HStack(alignment: .firstTextBaseline) {
-            Text("Puzzle rating \(Int(rating.rounded()))").font(.title.bold())
+            Text("Puzzles · rating \(Int(rating.rounded()))").font(.title3.bold())
             Text("· \(attempts.count) tried · \(attempts.prefix(50).filter(\.solved).count) of last \(min(50, attempts.count)) solved")
                 .foregroundStyle(.secondary)
         }
-        let focus = (environment.insights.plan?.focus.map(\.area) ?? []).filter { $0.theme != nil }
-        if !focus.isEmpty {
-            group("This week's focus") {
-                ForEach(focus) { area in
-                    startButton("\(area.title): 10 puzzles", theme: Self.puzzleTheme(area.theme!), prominent: true)
-                }
+        let focus = (environment.insights.plan?.focus.map(\.area) ?? []).filter { $0.puzzleTheme != nil }
+        HStack {
+            ForEach(focus) { area in
+                Button(area.title) { handle(.puzzles(theme: area.puzzleTheme!, title: area.title)) }
             }
-        }
-        group("Other practice") {
-            startButton("10 mixed puzzles", theme: nil, prominent: focus.isEmpty)
-            Menu("Pick a theme…") {
+            Button("Mixed") { start(.puzzles(PuzzleViewModel(title: "Mixed", theme: nil, store: environment.puzzles, context: context))) }
+            Menu("Theme…") {
                 ForEach(Self.themes, id: \.key) { theme in
-                    Button(theme.title) { start(theme.title, theme: theme.key) }
+                    Button(theme.title) { handle(.puzzles(theme: theme.key, title: theme.title)) }
                 }
             }
             .fixedSize()
         }
-        Text("Puzzles come from the Lichess puzzle database (CC0), picked near your puzzle rating. Your own-mistake deck arrives in M7b.")
+        Text("Puzzles come from the Lichess puzzle database (CC0), picked near your puzzle rating.")
             .font(.caption).foregroundStyle(.secondary)
     }
 
     private var setupCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Set up puzzles (one time)").font(.title2.bold())
+            Text("Set up puzzles (one time)").font(.title3.bold())
             Text("Run these in Terminal. It downloads the Lichess puzzle file (about 280 MB) and builds a local database.")
                 .foregroundStyle(.secondary)
             Text("brew install zstd\ncd ~/Developer/ChessPall && python3 Scripts/build_puzzle_db.py")
@@ -85,31 +152,54 @@ struct TrainHomeView: View {
         }
     }
 
-    // MARK: Helpers
+    // MARK: Actions
 
-    private func start(_ title: String, theme: String?) {
-        session = PuzzleViewModel(title: title, theme: theme, store: environment.puzzles, context: context)
+    private var todaysSession: SessionLog? {
+        sessions.first { Calendar.current.isDateInToday($0.date) }
     }
 
-    @ViewBuilder
-    private func startButton(_ title: String, theme: String?, prominent: Bool) -> some View {
-        let button = Button(title) { start(title, theme: theme) }.controlSize(.large)
-        if prominent {
-            button.buttonStyle(.borderedProminent)
-        } else {
-            button.buttonStyle(.bordered)
+    private func handle(_ request: AppNavigator.TrainRequest) {
+        switch request {
+        case .puzzles(let theme, let title):
+            start(.puzzles(PuzzleViewModel(title: title, theme: theme, store: environment.puzzles, context: context)))
+        case .mistakes(let tag):
+            refreshDeck()
+            let cards = MistakeDeck.due(context, tag: tag, limit: 20)
+            start(.deck(MistakeDeckViewModel(cards: cards, engine: environment.engine, context: context)))
+        case .session:
+            let log = (todaysSession.flatMap { $0.completed ? nil : $0 }) ?? newSession()
+            start(.session(SessionViewModel(log: log, store: environment.puzzles, engine: environment.engine,
+                                            context: context)))
         }
     }
 
-    private func group(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.title3.bold())
-            content()
-        }
+    private func newSession() -> SessionLog {
+        refreshDeck()
+        let profile = environment.insights.profile
+        let focus = (environment.insights.plan?.focus.map(\.area) ?? profile.focus)
+            .compactMap { area in area.puzzleTheme.map { (title: area.title, theme: $0) } }
+        let loss = profile.games.first { $0.score == 0 && $0.worst != nil }
+        let steps = SessionBuilder.build(minutes: minutes, dueCards: deck.due, focus: focus,
+                                         review: loss.map { (jump: $0.worst!, opponent: $0.opponent) },
+                                         puzzlesAvailable: installed)
+        let log = SessionLog(minutes: minutes, steps: steps)
+        context.insert(log)
+        try? context.save()
+        return log
     }
 
-    /// Our motif keys are Lichess themes, except plain "mate" (Lichess splits it by length).
-    static func puzzleTheme(_ theme: String) -> String {
-        theme == "mate" ? "mateIn2" : theme
+    private func start(_ next: Active) {
+        active = next
+    }
+
+    private func close() {
+        if case .session(let session) = active { session.pause() }
+        active = nil
+        refreshDeck()
+    }
+
+    private func refreshDeck() {
+        MistakeDeck.sync(context)
+        deck = MistakeDeck.counts(context)
     }
 }

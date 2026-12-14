@@ -17,6 +17,9 @@ nonisolated struct FocusArea: Codable, Sendable, Identifiable, Hashable {
 
     var id: String { key }
 
+    /// Lichess puzzle theme to train this area (plain "mate" → mateIn2). nil = no puzzles (time trouble).
+    var puzzleTheme: String? { theme.map { $0 == "mate" ? "mateIn2" : $0 } }
+
     var trend: Trend {
         guard let before = rateBefore, let now = rateNow else { return .unknown }
         if now < before * 0.85 { return .improving }

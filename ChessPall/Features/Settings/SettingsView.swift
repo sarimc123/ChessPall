@@ -6,6 +6,7 @@ nonisolated enum SettingsKeys {
     static let lichessUsername = "lichessUsername"
     static let contactEmail = "contactEmail"
     static let insightsIncludeBullet = "insightsIncludeBullet"
+    static let sessionMinutes = "train.sessionMinutes"
 }
 
 struct SettingsView: View {

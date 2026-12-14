@@ -81,10 +81,14 @@ struct ProgressPageView: View {
                     Image(systemName: icon(task.kind)).frame(width: 18)
                     Text(task.title)
                     Spacer()
-                    Text(task.needsTraining ? "With training (M7)" : task.frequency)
+                    Text(isLater(task, live) ? "Opening trainer (M9)" : task.frequency)
                         .font(.caption).foregroundStyle(.secondary)
+                    if let action = action(for: task, live) {
+                        Button(action.label) { environment.navigator.train(action.request) }
+                            .controlSize(.small)
+                    }
                 }
-                .opacity(task.needsTraining ? 0.5 : 1)
+                .opacity(isLater(task, live) ? 0.5 : 1)
             }
             if !live.examples.isEmpty {
                 HStack {
@@ -168,6 +172,19 @@ struct ProgressPageView: View {
     }
 
     // MARK: Helpers
+
+    /// Puzzle tasks start a run of that theme; deck tasks review due cards with this tag.
+    private func action(for task: PlanTask, _ area: FocusArea) -> (label: String, request: AppNavigator.TrainRequest)? {
+        if task.kind == .puzzles, let theme = area.puzzleTheme, PuzzleStore.isInstalled {
+            return ("Start", .puzzles(theme: theme, title: area.title))
+        }
+        if task.id.hasSuffix(".deck") { return ("Review", .mistakes(tag: area.key)) }
+        return nil
+    }
+
+    private func isLater(_ task: PlanTask, _ area: FocusArea) -> Bool {
+        task.kind == .drill && area.kind == .opening
+    }
 
     private func section(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 12) {

@@ -1,5 +1,5 @@
 # ChessPall — Plan & Project Context
-_Last updated: 2026-12-14 · Status: M7a done (Lichess puzzles + rating), next M7b (mistake deck, sessions)_
+_Last updated: 2026-12-14 · Status: M7 done (puzzles, mistake deck, sessions), next M7c (board feel + look)_
 
 ---
 
@@ -174,7 +174,7 @@ CChessPall                         ← git repo root
 │  │  ├─ Games/        GamesListView, GamesListViewModel, ImportSheet (paste PGN in M1; usernames in M2)
 │  │  ├─ Review/       ReviewView, ReviewViewModel, MoveListView, EvalGraphView,
 │  │  │                KeyMomentsView, ClockGraphView, ReviewSummaryView
-│  │  ├─ Train/        TrainHomeView, PuzzleView, PuzzleViewModel, SessionView (M7b), SessionViewModel (M7b),
+│  │  ├─ Train/        TrainHomeView, PuzzleView, PuzzleViewModel, SessionView, SessionViewModel, MistakeDeckView, MistakeDeckViewModel,
 │  │  │                MistakeDeckView, OpeningTrainerView (v2), EndgameTrainerView (v2)
 │  │  ├─ Progress/     ProgressPageView, WeaknessChartView
 │  │  └─ Settings/     SettingsView (usernames, Lichess token, engine depth/threads)
@@ -194,13 +194,14 @@ CChessPall                         ← git repo root
 │  │  ├─ Coach/        MoveFacts, Explainer (protocol), TemplateExplainer,
 │  │  │                FMExplainer, ExplanationValidator
 │  │  ├─ Training/     Puzzle (+PuzzleChecker), PuzzleRating
-│  │  └─ Plan/         GameInput (+GameJump), GameDigest, FocusArea, WeaknessProfile, PlanBuilder, SessionBuilder (M7), SpacedRepetition (M7)
+│  │  └─ Plan/         GameInput (+GameJump), GameDigest, FocusArea, WeaknessProfile, PlanBuilder, SessionBuilder (+SessionStep), SpacedRepetition (+SRSState)
 │  ├─ Services/
 │  │  ├─ ChessComClient.swift
 │  │  ├─ LichessClient.swift
 │  │  ├─ TablebaseClient.swift
 │  │  ├─ ImportService.swift        ← fetch → parse → dedupe → save
 │  │  ├─ AnalysisQueue.swift        ← background analysis, newest games first
+│  │  ├─ MistakeDeck.swift          ← cards from your errors (sync) + due queries
 │  │  ├─ InsightsStore.swift        ← profile (built off main thread) + weekly TrainingPlan; shared by Today/Progress
 │  │  ├─ PuzzleStore.swift          ← read-only SQLite queries
 │  │  └─ KeychainStore.swift        ← Lichess token
@@ -596,7 +597,7 @@ Each milestone ends with something you can run.
 - [x] **M4 Review polish:** [M4a ✓ clarity: labeled arrows, label-colored highlight, line banner, sliding pieces; Book/Great/Miss; key moments ↑↓] [M4b ✓ phases, clock graph, summary tab, template coach text] [M4c ✓ Retry with clickable board] + CLARITY: one labeled arrow at a time, played-move arrow next to 'better' arrow, clear line-mode banner, piece animation. Forced/Book/Great/Miss, key moments, phases, clock parsing + clock graph, summary panel, `TemplateExplainer` coach bubble, Retry.
 - [x] **M5 Tactics:** [M5a ✓ AttackMap + SEE] [M5b ✓ hanging/fork/pin/skewer/discovered detectors + TacticTagger + tags in coach bubble] [M5c ✓ mate/back-rank, tags in coach text; puzzle-fixture accuracy test moved to M7] attack map, SEE, detectors (hanging, fork, pin, skewer, discovered, mate, back-rank), `TacticTagger`, unit tests from puzzle fixtures (≥ 90% match on fixtures).
 - [x] **M6 Insights + plan + dashboard:** `WeaknessProfile`, `PlanBuilder`, Today screen, Progress page.
-- [ ] **M7 Training:** [M7a ✓ puzzle DB script, PuzzleStore, PuzzleView, puzzle rating, Train tab] [M7b: MistakeCard deck + SRS, SessionBuilder, Today session, detector accuracy test] puzzle DB script + `PuzzleStore`, detector accuracy test vs puzzle themes (≥ 90%, moved from M5), `PuzzleView` (with the first-move gotcha), MistakeCard deck + SRS, `SessionBuilder`, puzzle rating.
+- [x] **M7 Training:** [M7a ✓ puzzle DB script, PuzzleStore, PuzzleView, puzzle rating, Train tab] [M7b ✓ MistakeCard deck + SRS, SessionBuilder, Today session, detector accuracy test] puzzle DB script + `PuzzleStore`, detector accuracy test vs puzzle themes (≥ 90%, moved from M5), `PuzzleView` (with the first-move gotcha), MistakeCard deck + SRS, `SessionBuilder`, puzzle rating.
 - [ ] **M7c Board feel + look:** drag-and-drop pieces (click-to-move still works) on every interactive board (Retry, puzzles, later trainers); move / capture / check / wrong-move sounds with a mute toggle in Settings; real piece images (cburnett SVG set, CC BY-SA, credited in About) instead of Unicode glyphs; board color themes; app icon; visual pass on Today, Review and Train (spacing, cards, typography).
 - [ ] **M8 FM coach (optional):** `FMExplainer` + validator + caching, game summary paragraph.
 - [ ] **M9 Opening trainer (v2):** repertoire tree, drill mode, book-exit stats, optional explorer with token.
@@ -720,6 +721,12 @@ Secrets.xcconfig
 | 2026-12-14 | Puzzle moves: exact solution move, or any mating move (Lichess rule); promotion piece taken from the solution. LineBuilder now plays promotions via BoardMoves.play(uci:) | Fixes the M3c TODO |
 | 2026-12-14 | Focus area themes map 1:1 to Lichess themes except 'mate' → mateIn2 | Our motif keys already use Lichess names |
 | 2026-12-14 | Added M7c (drag, sounds, piece set, visual pass) right after M7b | Board is used constantly from M7 on; glyph pieces + silent moves feel unfinished |
+| 2026-12-14 | Mistake cards = your Mistake/Blunder/Miss with a best move, from the newest 100 analyzed games; key gameID#ply; synced when Today/Train open. Reviewed with RetryViewModel (engine judges other moves) | Reuses Retry; grounded |
+| 2026-12-14 | SRS grades: fast = right first try, no hint, < 30 s; slow = solved otherwise; failed = answer shown / skipped. Ladder 1→3→7→14→30 days, then × ease (max 3.0); fail → 1 day, ease −0.2 (min 1.3). Due at start of day | §8.4 |
+| 2026-12-14 | Session = up to 5 due cards (1.5 min each) → puzzles for focus #1 (60%) and #2 (40%) at 1 min each → 3-min review of a recent loss. No puzzle DB: cards only. Saved as SessionLog after each step (Continue resumes the step) | §8.3 |
+| 2026-12-14 | Streak = consecutive days with a completed session; minutes = SessionLog.seconds this week | §8.5 |
+| 2026-12-14 | AppNavigator.TrainRequest (session / puzzles(theme) / mistakes(tag)) lets Today and Progress start training | One place for cross-tab actions |
+| 2026-12-14 | Detector accuracy test: 100 Lichess puzzles per theme, motif must show on one of your solution moves; skipped without puzzles.sqlite | Real-data check, ≥ 90% target |
 | 2026-12-14 | Retry state in RetryViewModel (owned by ReviewViewModel); BoardView gains onTap/targets/selected/hint | Keeps ReviewViewModel near 300 lines |
 
 ### 12.4 Status log
@@ -740,3 +747,4 @@ Secrets.xcconfig
 | 2026-12-14 | M5c | Missed/allowed mate + back-rank tags, tag sentence leads coach text, tests | M6 Insights + plan | Puzzle fixture test deferred to M7 |
 | 2026-12-14 | M6 | GameDigest → WeaknessProfile → PlanBuilder; TrainingPlan model; InsightsStore; Today + Progress (charts); jump-to-move navigation; bullet toggle; tests | M7 Training | Puzzle/drill tasks wait for M7; insights relabel old analyses in memory only |
 | 2026-12-14 | M7a | build_puzzle_db.py, PuzzleStore (SQLite3), Puzzle/Checker/Rating, PuzzleAttempt, Train tab with focus/mixed/theme runs of 10, promotions in LineBuilder, tests | M7b | Run the script once on the Mac (needs brew zstd) |
+| 2026-12-14 | M7b | MistakeCard + SRS deck, SessionBuilder + SessionLog, session runner in Train, Today session card + streak/minutes/puzzle rating, Progress task buttons, detector accuracy tests | M7c board feel + look | Detector accuracy numbers TBD on first run |

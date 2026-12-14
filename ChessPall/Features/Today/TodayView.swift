@@ -6,6 +6,11 @@ struct TodayView: View {
     @Environment(AppEnvironment.self) private var environment
     @Query(filter: #Predicate<GameRecord> { $0.analysisStatus == "done" }) private var analyzed: [GameRecord]
     @AppStorage(SettingsKeys.insightsIncludeBullet) private var includeBullet = false
+    @AppStorage(SettingsKeys.sessionMinutes) private var minutes = 20
+    @Query(sort: \SessionLog.date, order: .reverse) private var sessions: [SessionLog]
+    @Query(sort: \PuzzleAttempt.date, order: .reverse) private var attempts: [PuzzleAttempt]
+    @Environment(\.modelContext) private var context
+    @State private var dueCards = 0
 
     private var insights: InsightsStore { environment.insights }
     private var profile: WeaknessProfile { insights.profile }
@@ -31,7 +36,11 @@ struct TodayView: View {
             .frame(maxWidth: .infinity)
         }
         .navigationTitle("Today")
-        .task(id: "\(analyzed.count)-\(includeBullet)") { await insights.refresh() }
+        .task(id: "\(analyzed.count)-\(includeBullet)") {
+            await insights.refresh()
+            MistakeDeck.sync(context)
+            dueCards = MistakeDeck.counts(context).due
+        }
     }
 
     // MARK: Cards
@@ -48,9 +57,24 @@ struct TodayView: View {
 
     @ViewBuilder
     private var primaryCard: some View {
-        if let action = primaryAction {
+        let today = todaysSession
+        let canTrain = PuzzleStore.isInstalled || dueCards > 0
+        if canTrain, today?.completed != true {
             card(tint: .accentColor) {
                 Text("Next up").font(.caption.bold()).foregroundStyle(.secondary)
+                Text(today == nil ? "Start today's session" : "Continue today's session").font(.largeTitle.bold())
+                Text(today.map { "Step \(min($0.stepIndex + 1, $0.steps.count)) of \($0.steps.count)" } ?? sessionPreview)
+                    .foregroundStyle(.secondary)
+                Button(today == nil ? "Start (\(minutes) min)" : "Continue", systemImage: "play.fill") {
+                    environment.navigator.train(.session)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+            }
+        } else if let action = primaryAction {
+            card(tint: .accentColor) {
+                Text(today?.completed == true ? "Session done ✓ · want more?" : "Next up")
+                    .font(.caption.bold()).foregroundStyle(.secondary)
                 Text(action.title).font(.largeTitle.bold())
                 Text(action.subtitle).foregroundStyle(.secondary)
                 Button("Open the position", systemImage: "arrow.right.circle.fill") {
@@ -58,9 +82,21 @@ struct TodayView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
-                Text("Daily training sessions arrive with M7.").font(.caption).foregroundStyle(.tertiary)
+                if !canTrain {
+                    Text("Set up puzzles in Train to unlock daily sessions.").font(.caption).foregroundStyle(.tertiary)
+                }
             }
         }
+    }
+
+    private var sessionPreview: String {
+        var parts = ["\(minutes) min"]
+        if dueCards > 0 { parts.append("\(min(dueCards, 5)) of your mistakes") }
+        if let focus = (insights.plan?.focus.first?.area ?? profile.focus.first), focus.puzzleTheme != nil,
+           PuzzleStore.isInstalled {
+            parts.append("\(focus.title) puzzles")
+        }
+        return parts.joined(separator: " · ")
     }
 
     private var newGamesCard: some View {
@@ -102,12 +138,35 @@ struct TodayView: View {
     private var statsRow: some View {
         let recent = profile.games.prefix(10), previous = profile.games.dropFirst(10).prefix(10)
         return HStack(spacing: 16) {
-            stat("Games in profile", "\(profile.games.count)", nil)
+            stat("Streak", "\(streak) day\(streak == 1 ? "" : "s")", nil)
+            stat("Minutes this week", "\(minutesThisWeek)", nil)
+            stat("Puzzle rating", attempts.first.map { "\(Int($0.ratingAfter.rounded()))" } ?? "–", nil)
             stat("Accuracy (last 10)", average(recent).map { String(format: "%.1f%%", $0) } ?? "–",
                  delta(average(recent), average(previous), higherIsBetter: true))
-            stat("Blunders per game (last 10)", String(format: "%.1f", blundersPerGame(recent)),
-                 previous.isEmpty ? nil : delta(blundersPerGame(recent), blundersPerGame(previous), higherIsBetter: false))
         }
+    }
+
+    private var todaysSession: SessionLog? {
+        sessions.first { Calendar.current.isDateInToday($0.date) }
+    }
+
+    /// Days in a row with a finished session, counting back from today (or yesterday if today isn't done yet).
+    private var streak: Int {
+        let calendar = Calendar.current
+        let days = Set(sessions.filter(\.completed).map { calendar.startOfDay(for: $0.date) })
+        var day = calendar.startOfDay(for: .now)
+        if !days.contains(day) { day = calendar.date(byAdding: .day, value: -1, to: day) ?? day }
+        var count = 0
+        while days.contains(day) {
+            count += 1
+            day = calendar.date(byAdding: .day, value: -1, to: day) ?? day
+        }
+        return count
+    }
+
+    private var minutesThisWeek: Int {
+        let start = PlanBuilder.weekStart(for: .now)
+        return Int((sessions.filter { $0.date >= start }.reduce(0) { $0 + $1.seconds } / 60).rounded())
     }
 
     // MARK: Data
@@ -132,10 +191,6 @@ struct TodayView: View {
     private func average(_ games: ArraySlice<GameBrief>) -> Double? {
         let values = games.compactMap(\.accuracy)
         return values.isEmpty ? nil : values.reduce(0, +) / Double(values.count)
-    }
-
-    private func blundersPerGame(_ games: ArraySlice<GameBrief>) -> Double {
-        games.isEmpty ? 0 : Double(games.reduce(0) { $0 + $1.blunders }) / Double(games.count)
     }
 
     private func delta(_ now: Double?, _ before: Double?, higherIsBetter: Bool) -> (String, Color)? {

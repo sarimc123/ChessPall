@@ -37,18 +37,26 @@ final class RetryViewModel {
     private var isResetting = false
     private var task: Task<Void, Never>?
 
-    init?(ply: PlyAnalysis, plyNumber: Int, start: Position, engine: UCIEngine) {
-        guard let bestUCI = ply.bestUCI else { return nil }
+    init(plyNumber: Int, gameSAN: String, gameUCI: String, bestSAN: String, bestUCI: String,
+         moverIsWhite: Bool, winBest: Double, start: Position, engine: UCIEngine) {
         self.plyNumber = plyNumber
-        self.gameSAN = ply.playedSAN
-        self.bestSAN = ply.bestSAN ?? bestUCI
-        self.moverIsWhite = ply.moverIsWhite
+        self.gameSAN = gameSAN
+        self.bestSAN = bestSAN
+        self.moverIsWhite = moverIsWhite
         self.start = start
         self.bestUCI = bestUCI
-        self.gameUCI = ply.playedUCI
-        self.winBest = ply.winBefore
+        self.gameUCI = gameUCI
+        self.winBest = winBest
         self.engine = engine
         self.position = start
+    }
+
+    /// Retry from the review screen.
+    convenience init?(ply: PlyAnalysis, plyNumber: Int, start: Position, engine: UCIEngine) {
+        guard let bestUCI = ply.bestUCI else { return nil }
+        self.init(plyNumber: plyNumber, gameSAN: ply.playedSAN, gameUCI: ply.playedUCI,
+                  bestSAN: ply.bestSAN ?? bestUCI, bestUCI: bestUCI, moverIsWhite: ply.moverIsWhite,
+                  winBest: ply.winBefore, start: start, engine: engine)
     }
 
     // MARK: State for the UI
