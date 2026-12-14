@@ -1,4 +1,5 @@
 import SwiftUI
+import ChessKit
 
 struct ReviewView: View {
     let record: GameRecord
@@ -8,18 +9,27 @@ struct ReviewView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            BoardView(position: viewModel.position,
-                      lastMove: viewModel.lastMove,
-                      isFlipped: viewModel.isFlipped)
-                .padding(16)
-                .frame(minWidth: 360, minHeight: 360)
+            VStack(spacing: 10) {
+                boardArea
+                if viewModel.analysis != nil {
+                    EvalGraphView(values: viewModel.whiteWinSeries,
+                                  classes: viewModel.analysis?.plies.map(\.classification) ?? [],
+                                  currentPly: viewModel.ply) { viewModel.go(to: $0) }
+                        .frame(height: 70)
+                }
+            }
+            .padding(16)
+            .frame(minWidth: 400, minHeight: 400)
             Divider()
             sidePanel.frame(width: 280)
         }
-        .toolbar { navigationButtons }
+        .toolbar { toolbarButtons }
         .task {
             viewModel.load(record: record)
             if viewModel.isFlipped != (record.myColor == "black") { viewModel.flip() }
+        }
+        .onChange(of: record.analysisStatus) { _, status in
+            if status == "done", viewModel.analysis == nil { viewModel.reloadAnalysis(from: record) }
         }
         .onDisappear { analysisTask?.cancel() }
     }
@@ -27,6 +37,35 @@ struct ReviewView: View {
     private func startAnalysis() {
         analysisTask?.cancel()
         analysisTask = Task { await viewModel.analyze(record: record, engine: environment.engine) }
+    }
+
+    // MARK: Board + eval bar
+
+    private var boardArea: some View {
+        GeometryReader { geo in
+            let side = max(0, min(geo.size.width - 30, geo.size.height))
+            HStack(spacing: 8) {
+                EvalBar(score: viewModel.currentEval, isFlipped: viewModel.isFlipped)
+                    .frame(width: 22, height: side)
+                BoardView(position: viewModel.position,
+                          lastMove: viewModel.lastMove,
+                          isFlipped: viewModel.isFlipped,
+                          arrows: boardArrows)
+                    .frame(width: side, height: side)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private var boardArrows: [BoardArrow] {
+        viewModel.arrows.map { arrow in
+            let color: Color = switch arrow.kind {
+            case .missedBest: MoveClass.best.color
+            case .nextBest: .blue
+            case .line: .orange
+            }
+            return BoardArrow(from: arrow.from, to: arrow.to, color: color)
+        }
     }
 
     // MARK: Side panel
@@ -40,7 +79,11 @@ struct ReviewView: View {
                 }
                 .padding(12)
                 Divider()
-                analysisSection
+                if viewModel.line != nil {
+                    lineSection
+                } else {
+                    analysisSection
+                }
                 MoveListView(game: game, currentPly: viewModel.ply,
                              classes: viewModel.analysis?.plies.map(\.classification)) { viewModel.go(to: $0) }
             }
@@ -48,6 +91,24 @@ struct ReviewView: View {
                 Text(message).foregroundStyle(.red).font(.callout).padding(12)
             }
             Spacer(minLength: 0)
+        }
+    }
+
+    @ViewBuilder
+    private var lineSection: some View {
+        if let line = viewModel.line {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(line.title).font(.headline)
+                Text(viewModel.lineText).font(.system(.callout, design: .monospaced))
+                HStack {
+                    Text("← → to step").font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Exit Line") { viewModel.exitLine() }
+                        .keyboardShortcut(.cancelAction)
+                }
+            }
+            .padding(12)
+            Divider()
         }
     }
 
@@ -74,10 +135,15 @@ struct ReviewView: View {
                 } else {
                     Text("Step through the moves to see each label.").font(.caption).foregroundStyle(.secondary)
                 }
-                if let seconds = viewModel.lastDuration {
-                    Text("Analyzed \(analysis.plies.count + 1) positions in \(String(format: "%.0f", seconds))s (\(String(format: "%.2f", seconds / Double(analysis.plies.count + 1)))s each)")
-                        .font(.caption2).foregroundStyle(.tertiary)
-                }
+                Text("Space: show line · B: best-move arrow")
+                    .font(.caption2).foregroundStyle(.tertiary)
+            }
+            .padding(12)
+            Divider()
+        } else if record.analysisStatus == "running" {
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Analyzing in the background…").font(.caption).foregroundStyle(.secondary)
             }
             .padding(12)
             Divider()
@@ -107,11 +173,17 @@ struct ReviewView: View {
     // MARK: Toolbar
 
     @ToolbarContentBuilder
-    private var navigationButtons: some ToolbarContent {
+    private var toolbarButtons: some ToolbarContent {
         ToolbarItemGroup {
             Button(viewModel.analysis == nil ? "Analyze" : "Re-analyze", systemImage: "cpu") { startAnalysis() }
                 .keyboardShortcut("a", modifiers: [.command, .shift])
                 .disabled(viewModel.isAnalyzing || viewModel.game == nil)
+            Button("Show Line", systemImage: "list.number") { viewModel.toggleLine() }
+                .keyboardShortcut(.space, modifiers: [])
+                .disabled(viewModel.analysis == nil)
+            Toggle("Best-Move Arrow", systemImage: "arrow.up.right", isOn: $viewModel.showNextBest)
+                .keyboardShortcut("b", modifiers: [])
+                .disabled(viewModel.analysis == nil)
             Button("Flip Board", systemImage: "arrow.up.arrow.down") { viewModel.flip() }
                 .keyboardShortcut("f", modifiers: [])
             Button("First", systemImage: "backward.end") { viewModel.first() }

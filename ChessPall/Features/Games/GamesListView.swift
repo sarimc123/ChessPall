@@ -3,6 +3,7 @@ import SwiftData
 
 struct GamesListView: View {
     @Environment(\.modelContext) private var context
+    @Environment(AppEnvironment.self) private var environment
     @Query(sort: \GameRecord.playedAt, order: .reverse) private var games: [GameRecord]
     @AppStorage(SettingsKeys.chessComUsername) private var chessComUser = ""
     @AppStorage(SettingsKeys.lichessUsername) private var lichessUser = ""
@@ -85,6 +86,7 @@ struct GamesListView: View {
                 Task {
                     await viewModel.sync(context: context, chessComUser: chessComUser,
                                          lichessUser: lichessUser, email: email)
+                    environment.analysisQueue.start()
                 }
             }
             .keyboardShortcut("r", modifiers: .command)

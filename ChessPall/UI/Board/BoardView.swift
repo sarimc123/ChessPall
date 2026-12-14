@@ -1,11 +1,12 @@
 import SwiftUI
 import ChessKit
 
-/// Read-only board: squares, coordinates, last-move highlight, pieces.
+/// Read-only board: squares, coordinates, last-move highlight, pieces, arrows.
 struct BoardView: View {
     let position: Position
     var lastMove: Move? = nil
     var isFlipped = false
+    var arrows: [BoardArrow] = []
     var theme: BoardTheme = .standard
 
     var body: some View {
@@ -24,6 +25,7 @@ struct BoardView: View {
                 }
             }
             .frame(width: size * 8, height: size * 8)
+            .overlay { ArrowOverlay(arrows: arrows, squareSize: size, isFlipped: isFlipped) }
             .position(x: geo.size.width / 2, y: geo.size.height / 2)
         }
         .aspectRatio(1, contentMode: .fit)

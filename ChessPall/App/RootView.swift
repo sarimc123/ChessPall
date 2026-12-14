@@ -17,6 +17,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
 }
 
 struct RootView: View {
+    @Environment(AppEnvironment.self) private var environment
     @State private var selection: SidebarItem? = .games
 
     var body: some View {
@@ -24,7 +25,8 @@ struct RootView: View {
             List(SidebarItem.allCases, selection: $selection) { item in
                 Label(item.title, systemImage: item.systemImage).tag(item)
             }
-            .navigationSplitViewColumnWidth(min: 160, ideal: 180)
+            .navigationSplitViewColumnWidth(min: 160, ideal: 190)
+            .safeAreaInset(edge: .bottom) { queueStatus }
         } detail: {
             switch selection {
             case .games:
@@ -37,6 +39,29 @@ struct RootView: View {
             case nil:
                 Text("Select an item")
             }
+        }
+        .task { environment.analysisQueue.start() }
+    }
+
+    /// Background analysis status at the bottom of the sidebar.
+    @ViewBuilder
+    private var queueStatus: some View {
+        let queue = environment.analysisQueue
+        if queue.isRunning || queue.isPaused {
+            HStack(spacing: 6) {
+                if queue.isRunning { ProgressView().controlSize(.small) }
+                Text(queue.isPaused ? "Analysis paused" : "Analyzing · \(queue.remaining) left")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button(queue.isPaused ? "Resume" : "Pause",
+                       systemImage: queue.isPaused ? "play.fill" : "pause.fill") {
+                    queue.isPaused ? queue.resume() : queue.pause()
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+            }
+            .padding(10)
         }
     }
 }

@@ -6,23 +6,44 @@ import ChessKit
 @MainActor
 @Observable
 final class ReviewViewModel {
+
+    /// An engine line being stepped through on the board ("Show Line").
+    struct LinePreview {
+        let title: String
+        let positions: [Position]     // [0] = starting position
+        let moves: [Move]
+        var index: Int                // which position is shown
+    }
+
+    enum ArrowKind { case missedBest, nextBest, line }
+
     private(set) var game: LoadedGame?
     private(set) var analysis: GameAnalysis?
     private(set) var analysisProgress: (done: Int, total: Int)?
     private(set) var lastDuration: Double?
     private(set) var ply = 0
+    private(set) var line: LinePreview?
     var isFlipped = false
+    var showNextBest = false
     var errorMessage: String?
 
-    var position: Position { game?.positions[ply] ?? .standard }
+    // MARK: Board state
+
+    var position: Position {
+        if let line { return line.positions[line.index] }
+        return game?.positions[ply] ?? .standard
+    }
+
     var lastMove: Move? {
+        if let line { return line.index > 0 ? line.moves[line.index - 1] : nil }
         guard let game, ply > 0 else { return nil }
         return game.moves[ply - 1]
     }
+
     var plyCount: Int { game?.plyCount ?? 0 }
-    var canGoBack: Bool { ply > 0 }
-    var canGoForward: Bool { ply < plyCount }
     var isAnalyzing: Bool { analysisProgress != nil }
+    var canGoBack: Bool { line.map { $0.index > 0 } ?? (ply > 0) }
+    var canGoForward: Bool { line.map { $0.index < $0.positions.count - 1 } ?? (ply < plyCount) }
 
     /// Analysis of the move that led to the current position.
     var currentPly: PlyAnalysis? {
@@ -30,14 +51,55 @@ final class ReviewViewModel {
         return analysis.plies[ply - 1]
     }
 
+    /// White-POV eval of the game position on the board.
+    var currentEval: EngineScore? {
+        guard let analysis, let first = analysis.plies.first else { return nil }
+        guard ply > 0 else { return first.evalBefore }
+        return analysis.plies[min(ply, analysis.plies.count) - 1].evalAfter
+    }
+
+    /// White's win % for every position (for the graph).
+    var whiteWinSeries: [Double] {
+        guard let analysis, let first = analysis.plies.first else { return [] }
+        return [WinProbability.percent(first.evalBefore, forWhite: true)]
+            + analysis.plies.map { WinProbability.percent($0.evalAfter, forWhite: true) }
+    }
+
+    /// Arrows: the engine line's next move, the move that should have been played, or the next best move.
+    var arrows: [(from: Square, to: Square, kind: ArrowKind)] {
+        if let line {
+            guard line.index < line.moves.count else { return [] }
+            let move = line.moves[line.index]
+            return [(from: move.start, to: move.end, kind: ArrowKind.line)]
+        }
+        if let ply = currentPly, ply.classification.isError,
+           let uci = ply.bestUCI, let squares = Self.squares(uci) {
+            return [(from: squares.from, to: squares.to, kind: ArrowKind.missedBest)]
+        }
+        if showNextBest, let analysis, ply < analysis.plies.count,
+           let uci = analysis.plies[ply].bestUCI, let squares = Self.squares(uci) {
+            return [(from: squares.from, to: squares.to, kind: ArrowKind.nextBest)]
+        }
+        return []
+    }
+
+    /// Engine line as text, with the last shown move in [brackets].
+    var lineText: String {
+        guard let line else { return "" }
+        return line.moves.enumerated()
+            .map { i, move in i == line.index - 1 ? "[\(move.san)]" : move.san }
+            .joined(separator: " ")
+    }
+
     // MARK: Loading
 
     func load(record: GameRecord) {
         load(pgn: record.pgn)
-        if let data = record.analysisData,
-           let saved = try? JSONDecoder().decode(GameAnalysis.self, from: data),
-           saved.version == GameAnalysis.currentVersion,
-           saved.plies.count == plyCount {
+        reloadAnalysis(from: record)
+    }
+
+    func reloadAnalysis(from record: GameRecord) {
+        if let saved = record.savedAnalysis, saved.plies.count == plyCount {
             analysis = saved
         }
     }
@@ -47,6 +109,7 @@ final class ReviewViewModel {
         do {
             game = try PGNLoader.load(text)
             ply = 0
+            line = nil
             errorMessage = nil
             return true
         } catch {
@@ -70,13 +133,8 @@ final class ReviewViewModel {
             }
             let elapsed = clock.now - began
             lastDuration = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
-
             analysis = result
-            record.analysisData = try JSONEncoder().encode(result)
-            record.analysisStatus = "done"
-            let iAmWhite = record.myColor == "white"
-            record.myAccuracy = iAmWhite ? result.whiteAccuracy : result.blackAccuracy
-            record.oppAccuracy = iAmWhite ? result.blackAccuracy : result.whiteAccuracy
+            try record.store(result)
             try? record.modelContext?.save()
         } catch is CancellationError {
             // Left the game mid-analysis; nothing to save.
@@ -90,12 +148,84 @@ final class ReviewViewModel {
         analysisProgress = (done, total)
     }
 
+    // MARK: Engine line
+
+    /// On a bad move: shows what should have been played. Otherwise: the engine's continuation.
+    func toggleLine() {
+        if line != nil {
+            line = nil
+            return
+        }
+        guard let game, let analysis else { return }
+        if let current = currentPly, current.classification != .best, current.classification != .forced {
+            line = makeLine(title: "Best instead of \(current.playedSAN)",
+                            from: game.positions[ply - 1], ucis: current.bestLineUCI)
+        } else if ply < analysis.plies.count {
+            line = makeLine(title: "Engine line", from: game.positions[ply],
+                            ucis: analysis.plies[ply].bestLineUCI)
+        }
+    }
+
+    func exitLine() {
+        line = nil
+    }
+
+    private func makeLine(title: String, from start: Position, ucis: [String]) -> LinePreview? {
+        let steps = LineBuilder.play(ucis, from: start)
+        guard !steps.isEmpty else { return nil }
+        return LinePreview(title: title, positions: [start] + steps.map(\.position),
+                           moves: steps.map(\.move), index: 0)
+    }
+
+    private static func squares(_ uci: String) -> (from: Square, to: Square)? {
+        guard uci.count >= 4 else { return nil }
+        return (from: Square(String(uci.prefix(2))), to: Square(String(uci.dropFirst(2).prefix(2))))
+    }
+
     // MARK: Navigation
 
-    func next() { go(to: ply + 1) }
-    func previous() { go(to: ply - 1) }
-    func first() { go(to: 0) }
-    func last() { go(to: plyCount) }
-    func go(to newPly: Int) { ply = min(max(newPly, 0), plyCount) }
-    func flip() { isFlipped.toggle() }
+    func next() {
+        if var current = line {
+            current.index = min(current.index + 1, current.positions.count - 1)
+            line = current
+        } else {
+            go(to: ply + 1)
+        }
+    }
+
+    func previous() {
+        if var current = line {
+            current.index = max(current.index - 1, 0)
+            line = current
+        } else {
+            go(to: ply - 1)
+        }
+    }
+
+    func first() {
+        if var current = line {
+            current.index = 0
+            line = current
+        } else {
+            go(to: 0)
+        }
+    }
+
+    func last() {
+        if var current = line {
+            current.index = current.positions.count - 1
+            line = current
+        } else {
+            go(to: plyCount)
+        }
+    }
+
+    func go(to newPly: Int) {
+        line = nil
+        ply = min(max(newPly, 0), plyCount)
+    }
+
+    func flip() {
+        isFlipped.toggle()
+    }
 }
