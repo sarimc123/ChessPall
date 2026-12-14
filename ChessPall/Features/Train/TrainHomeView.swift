@@ -119,7 +119,7 @@ struct TrainHomeView: View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Openings").font(.title3.bold())
-                Text("Your repertoire from your analyzed games, with the moves that keep going wrong.")
+                Text("Build your repertoire: what you play, what theory says and what Stockfish says, move by move.")
                     .foregroundStyle(.secondary)
             }
             Spacer()
@@ -182,7 +182,7 @@ struct TrainHomeView: View {
             let cards = MistakeDeck.due(context, tag: tag, limit: 20)
             start(.deck(MistakeDeckViewModel(cards: cards, engine: environment.engine, context: context)))
         case .openings:
-            start(.openings(OpeningsViewModel()))
+            start(.openings(OpeningsViewModel(engine: environment.engine, context: context)))
         case .session:
             let log = (todaysSession.flatMap { $0.completed ? nil : $0 }) ?? newSession()
             start(.session(SessionViewModel(log: log, store: environment.puzzles, engine: environment.engine,
@@ -211,6 +211,7 @@ struct TrainHomeView: View {
 
     private func close() {
         if case .session(let session) = active { session.pause() }
+        if case .openings(let openings) = active { openings.cancel() }
         active = nil
         refreshDeck()
     }

@@ -1,5 +1,5 @@
 # ChessPall — Plan & Project Context
-_Last updated: 2026-12-14 · Status: M9a done (repertoire browser); M8 dropped; next M9b (drill + SRS)_
+_Last updated: 2026-12-14 · Status: M9a done (repertoire builder); M8 dropped; next M9b (drill + SRS)_
 
 ---
 
@@ -194,7 +194,7 @@ CChessPall                         ← git repo root
 │  │  │                MateDetector, BackRankDetector, TacticTagger
 │  │  ├─ Coach/        MoveFacts, TemplateExplainer
 │  │  ├─ Training/     Puzzle (+PuzzleChecker), PuzzleRating
-│  │  ├─ Openings/     Repertoire (+RepertoireGame/Node/Move/Problem)
+│  │  ├─ Openings/     Repertoire (+RepertoireGame/Node/Move/Problem), OpeningAdvisor (+OpeningCandidate)
 │  │  └─ Plan/         GameInput (+GameJump), GameDigest, FocusArea, WeaknessProfile, PlanBuilder, SessionBuilder (+SessionStep), SpacedRepetition (+SRSState)
 │  ├─ Services/
 │  │  ├─ ChessComClient.swift
@@ -203,6 +203,7 @@ CChessPall                         ← git repo root
 │  │  ├─ ImportService.swift        ← fetch → parse → dedupe → save
 │  │  ├─ AnalysisQueue.swift        ← background analysis, newest games first
 │  │  ├─ MistakeDeck.swift          ← cards from your errors (sync) + due queries
+│  │  ├─ PositionEvaluator.swift    ← cached Stockfish evals for the opening builder
 │  │  ├─ SoundPlayer.swift          ← move/capture/error/success sounds
 │  │  ├─ InsightsStore.swift        ← profile (built off main thread) + weekly TrainingPlan; shared by Today/Progress
 │  │  ├─ PuzzleStore.swift          ← read-only SQLite queries
@@ -571,7 +572,7 @@ Each milestone ends with something you can run.
 - [x] **M6 Insights + plan + dashboard:** `WeaknessProfile`, `PlanBuilder`, Today screen, Progress page.
 - [x] **M7 Training:** [M7a ✓ puzzle DB script, PuzzleStore, PuzzleView, puzzle rating, Train tab] [M7b ✓ MistakeCard deck + SRS, SessionBuilder, Today session, detector accuracy test] puzzle DB script + `PuzzleStore`, detector accuracy test vs puzzle themes (≥ 90%, moved from M5), `PuzzleView` (with the first-move gotcha), MistakeCard deck + SRS, `SessionBuilder`, puzzle rating.
 - [x] **M7c Board feel + look:** drag-and-drop pieces (click-to-move still works) on every interactive board (Retry, puzzles, later trainers); move / capture / check / wrong-move sounds with a mute toggle in Settings; real piece images (Staunty default + cburnett/Merida/California picker, credited in Settings) instead of Unicode glyphs; board color themes; app icon; visual pass on Today, Review and Train (spacing, cards, typography).
-- [ ] **M9 Opening trainer (v2):** [M9a ✓ repertoire tree from your analyzed games, Openings browser in Train, book-exit stats, problem moves with engine fix] [M9b: drill mode playing your lines + SRS on positions you get wrong, hooks in sessions] repertoire tree, drill mode, book-exit stats, optional explorer with token (skipped for now: needs a Lichess token).
+- [ ] **M9 Opening trainer (v2):** [M9a ✓ repertoire builder: your games + theory (openings.tsv next moves) + live Stockfish per position; pick/suggest/auto-fill your move in each position (RepertoireChoice); explore any move on the board; habits to fix] [M9b: drill your chosen repertoire lines (opponent replies from your games + theory) with SRS on positions you get wrong, hooks in sessions] repertoire tree, drill mode, book-exit stats, optional explorer with token (skipped for now: needs a Lichess token).
 - [ ] **M10 Endgame trainer (v2):** `endgames.json` (Lucena, Philidor, opposition, KQ v K, KR v K, …), play vs Stockfish, tablebase check.
 - [ ] **M11 Interface overhaul:** a full design pass over every screen once they all exist (Today, Games, Review, Train, Progress, opening + endgame trainers, Settings): layout, navigation, typography, motion, board framing, empty states, onboarding. ⚠️ **Before starting, Claude asks Usman design questions** (references he likes, what feels off today, density, colors, which screens matter most) and shows mockups before building.
 - [ ] **M12 Extras (v2):** Brilliant, play-it-out vs limited Stockfish, estimated game rating, "Learn" mode for new tactics, JSON backup export/import.
@@ -707,6 +708,8 @@ Secrets.xcconfig
 | 2026-12-14 | Repertoire built from saved analyses (no PGN parsing): first 24 plies per game, nodes keyed by FEN without move counters, split by your color; off the main thread | Fast; uses engine labels already stored |
 | 2026-12-14 | Problem move = your move played 3+ times with ≥ 40% errors or ≥ 5% average Win% loss; fix = the engine's most common best move there | Only flags real habits |
 | 2026-12-14 | Openings lives inside Train (sidebar stays at 5 items); Progress opening tasks open it. Lichess explorer skipped (token needed) | §2 principles |
+| 2026-12-14 | Opening trainer reworked before M9b: history alone isn't a repertoire. Each position merges your games, theory moves (BookDetector.moves) and Stockfish (top 2 at depth 18 + each other candidate at depth 16, cached). You pick a move per your-turn position (RepertoireChoice, per color) | Prep what you should play, not just what you did |
+| 2026-12-14 | Suggestion rule: keep your usual move if within 3 Win% of the best; else the best theory move within 3%; else Stockfish's move. 'Fill from my games' applies it to your-turn positions reached 2+ times (BFS, max 80) | Minimal relearning, engine decides quality |
 | 2026-12-14 | Retry state in RetryViewModel (owned by ReviewViewModel); BoardView gains onTap/targets/selected/hint | Keeps ReviewViewModel near 300 lines |
 
 ### 12.4 Status log
@@ -730,3 +733,4 @@ Secrets.xcconfig
 | 2026-12-14 | M7b | MistakeCard + SRS deck, SessionBuilder + SessionLog, session runner in Train, Today session card + streak/minutes/puzzle rating, Progress task buttons, detector accuracy tests | M7c board feel + look | Detector accuracy numbers TBD on first run |
 | 2026-12-14 | M7c | Drag-and-drop, Lichess sounds + mute, 4 piece sets (PNG), 4 board themes, Chess.com-like style, app icon, card/button pass on Today/Train/Progress, Credits | M8 FM coach | Review screen kept as is apart from the board |
 | 2026-12-14 | M9a | Repertoire tree + Openings browser (scores, errors, engine fixes, book exit), Train card, Progress hook, M8 removed from plan, tests | M9b drill + SRS | |
+| 2026-12-14 | M9a rework | Repertoire builder: candidates from games + theory + live Stockfish, suggestions, RepertoireChoice, explore on board, auto-fill, tests | M9b drill + SRS | Auto-fill takes ~0.5–1 s per position |
