@@ -51,7 +51,7 @@ struct GamesListView: View {
     @ViewBuilder
     private var detail: some View {
         if let game = games.first(where: { $0.id == selectedID }) {
-            ReviewView(pgn: game.pgn, startFlipped: game.myColor == "black")
+            ReviewView(record: game)
                 .id(game.id)
         } else {
             ContentUnavailableView(

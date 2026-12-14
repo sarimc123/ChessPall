@@ -1,10 +1,11 @@
 import SwiftUI
 import ChessKit
 
-/// Two-column move list. Click a move to jump to it.
+/// Two-column move list with label badges. Click a move to jump to it.
 struct MoveListView: View {
     let game: LoadedGame
     let currentPly: Int
+    var classes: [MoveClass]? = nil
     let onSelect: (Int) -> Void
 
     private struct Row: Identifiable {
@@ -57,19 +58,31 @@ struct MoveListView: View {
     @ViewBuilder
     private func cell(_ ply: Int?, placeholder: String) -> some View {
         if let ply {
-            Text(game.moves[ply - 1].san)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(ply == currentPly ? Color.accentColor.opacity(0.3) : Color.clear,
-                            in: .rect(cornerRadius: 4))
-                .contentShape(.rect)
-                .onTapGesture { onSelect(ply) }
+            HStack(spacing: 4) {
+                Text(game.moves[ply - 1].san)
+                if let moveClass = badge(for: ply) {
+                    ClassificationBadge(moveClass: moveClass, size: 13)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(ply == currentPly ? Color.accentColor.opacity(0.3) : Color.clear,
+                        in: .rect(cornerRadius: 4))
+            .contentShape(.rect)
+            .onTapGesture { onSelect(ply) }
         } else {
             Text(placeholder)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 6)
         }
+    }
+
+    /// Show badges for notable moves only, to keep the list readable.
+    private func badge(for ply: Int) -> MoveClass? {
+        guard let classes, ply - 1 < classes.count else { return nil }
+        let moveClass = classes[ply - 1]
+        return [.good, .excellent, .forced].contains(moveClass) ? nil : moveClass
     }
 }

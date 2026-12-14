@@ -44,7 +44,7 @@ actor UCIEngine {
     }
 
     /// Searches `fen` to `depth`. Returned scores are from White's point of view.
-    func analyze(fen: String, depth: Int, multiPV: Int = 1) async throws -> [EngineLine] {
+    func analyze(fen: String, depth: Int, multiPV: Int = 1, movetime: Int? = nil) async throws -> [EngineLine] {
         await acquire(); defer { release() }
         try await ensureStarted()
 
@@ -55,7 +55,7 @@ actor UCIEngine {
         }
 
         send("position fen \(fen)")
-        send("go depth \(depth)")
+        send("go depth \(depth)" + (movetime.map { " movetime \($0)" } ?? ""))
 
         var latest: [Int: UCIParser.Info] = [:]
         while true {
