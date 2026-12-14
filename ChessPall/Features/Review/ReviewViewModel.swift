@@ -23,6 +23,8 @@ final class ReviewViewModel {
     private(set) var lastDuration: Double?
     private(set) var ply = 0
     private(set) var line: LinePreview?
+    private(set) var clock: ClockData?
+    private(set) var myColorIsWhite = true
     var isFlipped = false
     var showNextBest = false
     var errorMessage: String?
@@ -93,6 +95,26 @@ final class ReviewViewModel {
             .joined(separator: " ")
     }
 
+    // MARK: Coach, summary, clock
+
+    var classes: [MoveClass] { analysis?.plies.map(\.classification) ?? [] }
+
+    var moverIsWhite: [Bool] { game?.moves.map { $0.piece.color == .white } ?? [] }
+
+    var timeSpent: [Double?] { clock?.spent ?? [] }
+
+    /// Template coach text for the move that led to the current position.
+    var coachText: String? {
+        guard let analysis, let game, ply > 0, ply <= analysis.plies.count else { return nil }
+        let facts = MoveFacts.make(plyIndex: ply - 1, analysis: analysis, game: game,
+                                   myColorIsWhite: myColorIsWhite, clock: clock)
+        return TemplateExplainer.text(for: facts)
+    }
+
+    var summary: (white: PlayerSummary, black: PlayerSummary)? {
+        analysis.map { GameSummary.make($0, clock: clock) }
+    }
+
     // MARK: Key moments
 
     var keyMoments: [Int] { analysis.map(KeyMoments.plies(in:)) ?? [] }
@@ -115,6 +137,8 @@ final class ReviewViewModel {
 
     func load(record: GameRecord) {
         load(pgn: record.pgn)
+        myColorIsWhite = record.myColor == "white"
+        clock = game.flatMap { ClockAnalyzer.analyze($0, timeControl: record.timeControl) }
         reloadAnalysis(from: record)
     }
 

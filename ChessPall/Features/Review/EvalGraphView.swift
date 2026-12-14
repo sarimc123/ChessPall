@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// White's win % across the game. Click or drag to jump to a move.
+/// White's win % across the game, with phase lines. Click or drag to jump to a move.
 struct EvalGraphView: View {
     let values: [Double]          // one per position (index 0 = start)
     let classes: [MoveClass]      // one per ply
+    let phaseStarts: [Int]        // [middlegame, endgame] plies
     let currentPly: Int
     let onSelect: (Int) -> Void
 
@@ -23,6 +24,14 @@ struct EvalGraphView: View {
                     p.addLine(to: CGPoint(x: size.width, y: size.height / 2))
                 }
                 .stroke(Color.gray.opacity(0.6), lineWidth: 0.5)
+                ForEach(visiblePhaseStarts, id: \.self) { start in
+                    Path { p in
+                        let x = point(start, in: size).x
+                        p.move(to: CGPoint(x: x, y: 0))
+                        p.addLine(to: CGPoint(x: x, y: size.height))
+                    }
+                    .stroke(Color.blue.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                }
                 ForEach(markers, id: \.ply) { marker in
                     Circle()
                         .fill(marker.color)
@@ -40,6 +49,11 @@ struct EvalGraphView: View {
             })
         }
         .clipShape(.rect(cornerRadius: 4))
+        .help("Eval graph. Dashed lines: middlegame and endgame start.")
+    }
+
+    private var visiblePhaseStarts: [Int] {
+        Array(Set(phaseStarts.filter { $0 > 0 && $0 < values.count })).sorted()
     }
 
     private var markers: [Marker] {

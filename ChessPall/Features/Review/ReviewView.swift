@@ -6,23 +6,39 @@ struct ReviewView: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var viewModel = ReviewViewModel()
     @State private var analysisTask: Task<Void, Never>?
+    @State private var tab: PanelTab = .moves
+
+    private enum PanelTab: String, CaseIterable, Identifiable {
+        case moves = "Moves"
+        case summary = "Summary"
+        var id: String { rawValue }
+    }
 
     var body: some View {
         HStack(spacing: 0) {
-            VStack(spacing: 10) {
+            VStack(spacing: 8) {
                 boardArea
                 if viewModel.analysis != nil {
                     EvalGraphView(values: viewModel.whiteWinSeries,
-                                  classes: viewModel.analysis?.plies.map(\.classification) ?? [],
+                                  classes: viewModel.classes,
+                                  phaseStarts: viewModel.analysis?.phaseStartPlies ?? [],
                                   currentPly: viewModel.ply) { viewModel.go(to: $0) }
                         .frame(height: 70)
+                        .opacity(viewModel.line == nil ? 1 : 0.35)
+                }
+                if !viewModel.timeSpent.isEmpty {
+                    ClockGraphView(spent: viewModel.timeSpent,
+                                   moverIsWhite: viewModel.moverIsWhite,
+                                   classes: viewModel.classes,
+                                   currentPly: viewModel.ply) { viewModel.go(to: $0) }
+                        .frame(height: 34)
                         .opacity(viewModel.line == nil ? 1 : 0.35)
                 }
             }
             .padding(16)
             .frame(minWidth: 400, minHeight: 400)
             Divider()
-            sidePanel.frame(width: 290)
+            sidePanel.frame(width: 300)
         }
         .toolbar { toolbarButtons }
         .task {
@@ -95,29 +111,48 @@ struct ReviewView: View {
     private var sidePanel: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let game = viewModel.game {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(name(game.white, "White")) – \(name(game.black, "Black"))").font(.headline)
-                    Text(game.result).foregroundStyle(.secondary)
-                    if let opening = viewModel.analysis?.openingName {
-                        Text(openingLine(opening)).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                header(game)
+                if viewModel.analysis != nil, viewModel.line == nil {
+                    Picker("Panel", selection: $tab) {
+                        ForEach(PanelTab.allCases) { Text($0.rawValue).tag($0) }
                     }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 8)
                 }
-                .padding(12)
                 Divider()
-                if viewModel.line != nil {
-                    lineSection
+                if tab == .summary, viewModel.line == nil, let summary = viewModel.summary {
+                    ReviewSummaryView(white: summary.white, black: summary.black,
+                                      whiteName: name(game.white, "White"),
+                                      blackName: name(game.black, "Black"))
                 } else {
-                    analysisSection
+                    if viewModel.line != nil {
+                        lineSection
+                    } else {
+                        analysisSection
+                    }
+                    MoveListView(game: game, currentPly: viewModel.ply,
+                                 classes: viewModel.analysis?.plies.map(\.classification)) { viewModel.go(to: $0) }
+                        .opacity(viewModel.line == nil ? 1 : 0.35)
                 }
-                MoveListView(game: game, currentPly: viewModel.ply,
-                             classes: viewModel.analysis?.plies.map(\.classification)) { viewModel.go(to: $0) }
-                    .opacity(viewModel.line == nil ? 1 : 0.35)
             }
             if let message = viewModel.errorMessage {
                 Text(message).foregroundStyle(.red).font(.callout).padding(12)
             }
             Spacer(minLength: 0)
         }
+    }
+
+    private func header(_ game: LoadedGame) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("\(name(game.white, "White")) – \(name(game.black, "Black"))").font(.headline)
+            Text(game.result).foregroundStyle(.secondary)
+            if let opening = viewModel.analysis?.openingName {
+                Text(openingLine(opening)).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+            }
+        }
+        .padding(12)
     }
 
     @ViewBuilder
@@ -150,15 +185,14 @@ struct ReviewView: View {
             .padding(12)
             Divider()
         } else if let analysis = viewModel.analysis {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text("Accuracy  White \(percent(analysis.whiteAccuracy))  ·  Black \(percent(analysis.blackAccuracy))")
                     .font(.callout.monospacedDigit())
                 if let ply = viewModel.currentPly {
-                    HStack(spacing: 6) {
-                        ClassificationBadge(moveClass: ply.classification, size: 18)
-                        Text("\(ply.playedSAN) is \(ply.classification.title)").font(.headline)
-                    }
-                    Text(detail(for: ply)).font(.caption).foregroundStyle(.secondary)
+                    CoachBubble(moveClass: ply.classification,
+                                title: "\(ply.playedSAN) · \(ply.classification.title)",
+                                text: viewModel.coachText ?? "",
+                                eval: ply.evalAfter.text)
                 } else {
                     Text("Step through the moves to see each label.").font(.caption).foregroundStyle(.secondary)
                 }
@@ -188,14 +222,6 @@ struct ReviewView: View {
                 .padding(12)
             Divider()
         }
-    }
-
-    private func detail(for ply: PlyAnalysis) -> String {
-        var text = "Eval \(ply.evalAfter.text)"
-        if ![.best, .forced, .book, .great].contains(ply.classification), let best = ply.bestSAN {
-            text += " · Best was \(best) (\(ply.evalBefore.text))"
-        }
-        return text
     }
 
     private func openingLine(_ name: String) -> String {

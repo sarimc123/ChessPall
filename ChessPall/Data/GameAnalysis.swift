@@ -3,12 +3,12 @@ import Foundation
 /// Per-game analysis, stored as JSON in GameRecord.analysisData.
 nonisolated struct GameAnalysis: Codable, Sendable {
     /// Bump when labeling logic changes. Older versions are relabeled from stored evals (no engine).
-    static let currentVersion = 2
+    static let currentVersion = 3
 
     var version = GameAnalysis.currentVersion
     var depth: Int
     var plies: [PlyAnalysis]
-    var phaseStartPlies: [Int] = []     // [middlegameStart, endgameStart], filled in M4b
+    var phaseStartPlies: [Int] = []     // [middlegameStart, endgameStart]; plyCount + 1 = never
     var openingName: String? = nil
     var bookPlies: Int? = nil           // last ply still in the opening book
 

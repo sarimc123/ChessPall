@@ -39,6 +39,7 @@ nonisolated enum MoveLabeler {
         result.version = GameAnalysis.currentVersion
         result.openingName = opening
         result.bookPlies = lastBookPly
+        result.phaseStartPlies = PhaseDetector.starts(in: game)
         return result
     }
 
