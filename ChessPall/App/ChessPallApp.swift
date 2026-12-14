@@ -29,7 +29,7 @@ struct ChessPallApp: App {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let config = ModelConfiguration(url: folder.appending(path: "ChessPall.store"))
         do {
-            return try ModelContainer(for: GameRecord.self, configurations: config)
+            return try ModelContainer(for: GameRecord.self, TrainingPlan.self, configurations: config)
         } catch {
             fatalError("Could not open the database: \(error)")
         }

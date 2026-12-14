@@ -44,11 +44,20 @@ struct ReviewView: View {
         .task {
             viewModel.load(record: record)
             if viewModel.isFlipped != (record.myColor == "black") { viewModel.flip() }
+            applyJump()
         }
+        .onChange(of: environment.navigator.pendingJump) { applyJump() }
         .onChange(of: record.analysisStatus) { _, status in
             if status == "done", viewModel.analysis == nil { viewModel.reloadAnalysis(from: record) }
         }
         .onDisappear { analysisTask?.cancel() }
+    }
+
+    /// Opened from Today / Progress: jump to the requested move.
+    private func applyJump() {
+        guard let jump = environment.navigator.pendingJump, jump.gameID == record.id else { return }
+        viewModel.go(to: jump.ply)
+        environment.navigator.pendingJump = nil
     }
 
     private func startAnalysis() {

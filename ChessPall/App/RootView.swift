@@ -18,17 +18,20 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
 
 struct RootView: View {
     @Environment(AppEnvironment.self) private var environment
-    @State private var selection: SidebarItem? = .games
-
     var body: some View {
+        @Bindable var navigator = environment.navigator
         NavigationSplitView {
-            List(SidebarItem.allCases, selection: $selection) { item in
+            List(SidebarItem.allCases, selection: $navigator.sidebar) { item in
                 Label(item.title, systemImage: item.systemImage).tag(item)
             }
             .navigationSplitViewColumnWidth(min: 160, ideal: 190)
             .safeAreaInset(edge: .bottom) { queueStatus }
         } detail: {
-            switch selection {
+            switch navigator.sidebar {
+            case .today:
+                TodayView()
+            case .progress:
+                ProgressPageView()
             case .games:
                 GamesListView()
             case .settings:

@@ -38,6 +38,9 @@ struct GamesListView: View {
         }
         .navigationTitle("Games")
         .toolbar { toolbarContent }
+        .onChange(of: environment.navigator.pendingJump, initial: true) { _, jump in
+            if let jump { selectedID = jump.gameID }
+        }
         .sheet(isPresented: $showingImport) {
             ImportSheet { text in
                 if let game = viewModel.addPasted(text, context: context, myNames: myNames) {

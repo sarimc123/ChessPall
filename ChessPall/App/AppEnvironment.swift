@@ -8,9 +8,12 @@ import SwiftData
 final class AppEnvironment {
     let engine = UCIEngine()
     let analysisQueue: AnalysisQueue
+    let insights: InsightsStore
+    let navigator = AppNavigator()
 
     init(container: ModelContainer) {
         analysisQueue = AnalysisQueue(context: container.mainContext, engine: engine)
+        insights = InsightsStore(context: container.mainContext)
         // Load the opening book in the background so the first review doesn't wait for it.
         Task.detached(priority: .utility) { _ = BookDetector.shared }
     }

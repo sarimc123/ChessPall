@@ -5,6 +5,7 @@ nonisolated enum SettingsKeys {
     static let chessComUsername = "chesscomUsername"
     static let lichessUsername = "lichessUsername"
     static let contactEmail = "contactEmail"
+    static let insightsIncludeBullet = "insightsIncludeBullet"
 }
 
 struct SettingsView: View {
@@ -12,6 +13,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKeys.chessComUsername) private var chessComUser = ""
     @AppStorage(SettingsKeys.lichessUsername) private var lichessUser = ""
     @AppStorage(SettingsKeys.contactEmail) private var email = ""
+    @AppStorage(SettingsKeys.insightsIncludeBullet) private var includeBullet = false
     @State private var viewModel = SettingsViewModel()
 
     var body: some View {
@@ -26,6 +28,13 @@ struct SettingsView: View {
                 Text("Chess.com API")
             } footer: {
                 Text("Chess.com asks apps to include a contact email in their requests. It's only sent to Chess.com.")
+            }
+            Section {
+                Toggle("Include bullet games", isOn: $includeBullet)
+            } header: {
+                Text("Insights")
+            } footer: {
+                Text("Today and Progress use your last 50 analyzed games. Bullet is left out by default because it's mostly speed.")
             }
             Section {
                 HStack {

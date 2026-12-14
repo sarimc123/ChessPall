@@ -1,5 +1,5 @@
 # ChessPall — Plan & Project Context
-_Last updated: 2026-12-14 · Status: M5 done, next M6 (insights + plan + dashboard)_
+_Last updated: 2026-12-14 · Status: M6 done (profile, plan, Today, Progress), next M7 (training)_
 
 ---
 
@@ -170,13 +170,13 @@ CChessPall                         ← git repo root
 │  │  ├─ AppEnvironment.swift       ← holds shared services (engine, clients, stores)
 │  │  └─ RootView.swift             ← NavigationSplitView + sidebar
 │  ├─ Features/
-│  │  ├─ Today/        TodayView, TodayViewModel
+│  │  ├─ Today/        TodayView (reads InsightsStore)
 │  │  ├─ Games/        GamesListView, GamesListViewModel, ImportSheet (paste PGN in M1; usernames in M2)
 │  │  ├─ Review/       ReviewView, ReviewViewModel, MoveListView, EvalGraphView,
 │  │  │                KeyMomentsView, ClockGraphView, ReviewSummaryView
 │  │  ├─ Train/        TrainHomeView, SessionView, SessionViewModel, PuzzleView,
 │  │  │                MistakeDeckView, OpeningTrainerView (v2), EndgameTrainerView (v2)
-│  │  ├─ Progress/     ProgressView, WeaknessChartView
+│  │  ├─ Progress/     ProgressPageView, WeaknessChartView
 │  │  └─ Settings/     SettingsView (usernames, Lichess token, engine depth/threads)
 │  ├─ UI/                            ← reusable components
 │  │  ├─ Board/        BoardView, PieceView, PieceLayer, ArrowOverlay, SquareHighlights, BoardTheme
@@ -193,13 +193,14 @@ CChessPall                         ← git repo root
 │  │  │                MateDetector, BackRankDetector, TacticTagger
 │  │  ├─ Coach/        MoveFacts, Explainer (protocol), TemplateExplainer,
 │  │  │                FMExplainer, ExplanationValidator
-│  │  └─ Plan/         WeaknessProfile, PlanBuilder, SessionBuilder, SpacedRepetition
+│  │  └─ Plan/         GameInput (+GameJump), GameDigest, FocusArea, WeaknessProfile, PlanBuilder, SessionBuilder (M7), SpacedRepetition (M7)
 │  ├─ Services/
 │  │  ├─ ChessComClient.swift
 │  │  ├─ LichessClient.swift
 │  │  ├─ TablebaseClient.swift
 │  │  ├─ ImportService.swift        ← fetch → parse → dedupe → save
 │  │  ├─ AnalysisQueue.swift        ← background analysis, newest games first
+│  │  ├─ InsightsStore.swift        ← profile (built off main thread) + weekly TrainingPlan; shared by Today/Progress
 │  │  ├─ PuzzleStore.swift          ← read-only SQLite queries
 │  │  └─ KeychainStore.swift        ← Lichess token
 │  ├─ Data/
@@ -593,7 +594,7 @@ Each milestone ends with something you can run.
   _Done when:_ a 40-move blitz game analyzes in < 40 s and the labels look sensible.
 - [x] **M4 Review polish:** [M4a ✓ clarity: labeled arrows, label-colored highlight, line banner, sliding pieces; Book/Great/Miss; key moments ↑↓] [M4b ✓ phases, clock graph, summary tab, template coach text] [M4c ✓ Retry with clickable board] + CLARITY: one labeled arrow at a time, played-move arrow next to 'better' arrow, clear line-mode banner, piece animation. Forced/Book/Great/Miss, key moments, phases, clock parsing + clock graph, summary panel, `TemplateExplainer` coach bubble, Retry.
 - [x] **M5 Tactics:** [M5a ✓ AttackMap + SEE] [M5b ✓ hanging/fork/pin/skewer/discovered detectors + TacticTagger + tags in coach bubble] [M5c ✓ mate/back-rank, tags in coach text; puzzle-fixture accuracy test moved to M7] attack map, SEE, detectors (hanging, fork, pin, skewer, discovered, mate, back-rank), `TacticTagger`, unit tests from puzzle fixtures (≥ 90% match on fixtures).
-- [ ] **M6 Insights + plan + dashboard:** `WeaknessProfile`, `PlanBuilder`, Today screen, Progress page.
+- [x] **M6 Insights + plan + dashboard:** `WeaknessProfile`, `PlanBuilder`, Today screen, Progress page.
 - [ ] **M7 Training:** puzzle DB script + `PuzzleStore`, detector accuracy test vs puzzle themes (≥ 90%, moved from M5), `PuzzleView` (with the first-move gotcha), MistakeCard deck + SRS, `SessionBuilder`, puzzle rating.
 - [ ] **M8 FM coach (optional):** `FMExplainer` + validator + caching, game summary paragraph.
 - [ ] **M9 Opening trainer (v2):** repertoire tree, drill mode, book-exit stats, optional explorer with token.
@@ -660,7 +661,7 @@ Secrets.xcconfig
 ### 12.2 Open decisions (fill in)
 - [ ] App name
 - [x] Default analysis depth/time: depth 18 + movetime 250 ms, MultiPV 2
-- [ ] Which time classes count toward the weakness profile (suggest: rapid + blitz, exclude bullet)
+- [x] Which time classes count toward the weakness profile: all except bullet by default (Settings toggle)
 - [ ] Puzzle DB filter thresholds (size vs variety)
 - [ ] Include play-vs-bot (v2) or not
 
@@ -705,6 +706,12 @@ Secrets.xcconfig
 | 2026-12-14 | Mate tags from stored evals: missed = mover had mate before and not after; allowed = opponent has mate after and didn't before. Back-rank = mated on back rank, checked along it, ≥2 own pieces in front. GameAnalysis v5 | No engine rerun |
 | 2026-12-14 | Coach text: first tag (mates first) becomes the reason sentence for errors; bubble lists the other tags | No duplicate lines |
 | 2026-12-14 | Puzzle-fixture accuracy test moved to M7 | Needs the puzzle DB on the Mac; the dev sandbox has no Lichess access |
+| 2026-12-14 | Profile = last 50 analyzed games (bullet excluded unless toggled), newest weight 1.0 → oldest 0.5; areas need ≥ 2 occurrences | §8.1 |
+| 2026-12-14 | Impact unit = winning chances (Win%) lost per 100 of your moves, for every area type, so they can be ranked together. Trend = rate in newer half vs older half (±15%) | One comparable number |
+| 2026-12-14 | Areas: tactic tags, time trouble (<10% clock or <2 s errors), conversion (reached 80% and didn't win), phases (only if >1.2× your overall loss rate, ≥30 moves), openings (≥3 games, score <45%) | Keeps noise out |
+| 2026-12-14 | TrainingPlan is a snapshot (focus + tasks); rebuilds on a new week (Monday) or after 10 more analyzed games, or 'Rebuild now'. Live trends looked up by area key | §8.2 |
+| 2026-12-14 | Until M7, Today's primary action = open the latest example of focus #1 (else latest worst move); puzzle/drill tasks shown dimmed as 'With training (M7)' | Every button works today |
+| 2026-12-14 | AppNavigator (sidebar + pendingJump) lets Today/Progress open a game at a ply; InsightsStore replaces TodayViewModel; Progress page is ProgressPageView (avoids SwiftUI.ProgressView clash) | Shared state, no name clash |
 | 2026-12-14 | Retry state in RetryViewModel (owned by ReviewViewModel); BoardView gains onTap/targets/selected/hint | Keeps ReviewViewModel near 300 lines |
 
 ### 12.4 Status log
@@ -723,3 +730,4 @@ Secrets.xcconfig
 | 2026-12-14 | M5a | AttackMap (attackers, rays, x-ray via moving), SEE (capture + bestCapture), tests | M5b detectors | Pseudo-legal: pinned pieces still count as attackers |
 | 2026-12-14 | M5b | Hanging, fork, pin, skewer, discovered-attack detectors; TacticTagger; motif lines in coach bubble; GameAnalysis v4 | M5c | Detectors only look at one move, so deeper combos aren't tagged yet |
 | 2026-12-14 | M5c | Missed/allowed mate + back-rank tags, tag sentence leads coach text, tests | M6 Insights + plan | Puzzle fixture test deferred to M7 |
+| 2026-12-14 | M6 | GameDigest → WeaknessProfile → PlanBuilder; TrainingPlan model; InsightsStore; Today + Progress (charts); jump-to-move navigation; bullet toggle; tests | M7 Training | Puzzle/drill tasks wait for M7; insights relabel old analyses in memory only |
