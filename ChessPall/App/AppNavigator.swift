@@ -9,7 +9,7 @@ final class AppNavigator {
     /// What Today / Progress can ask the Train tab to start.
     enum TrainRequest: Equatable {
         case session
-        case puzzles(theme: String, title: String)
+        case puzzles(theme: String?, title: String)
         case mistakes(tag: String?)
         case openings
         case openingDrill

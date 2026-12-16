@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Chess.com-style summary: accuracy, label counts, phase accuracy, time.
+/// Summary tab: accuracy tiles, move labels (rows with zero on both sides hidden), phases, clock.
 struct ReviewSummaryView: View {
     let white: PlayerSummary
     let black: PlayerSummary
@@ -12,67 +12,95 @@ struct ReviewSummaryView: View {
 
     var body: some View {
         ScrollView {
-            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
-                GridRow {
-                    Text("")
-                    Text(whiteName).bold().lineLimit(1)
-                    Text(blackName).bold().lineLimit(1)
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 10) {
+                    tile(whiteName, white.accuracy, isWhite: true)
+                    tile(blackName, black.accuracy, isWhite: false)
                 }
-                GridRow {
-                    Text("Accuracy")
-                    percent(white.accuracy).bold()
-                    percent(black.accuracy).bold()
+                card("Moves") {
+                    ForEach(order.filter { (white.counts[$0] ?? 0) + (black.counts[$0] ?? 0) > 0 }, id: \.self) { moveClass in
+                        row {
+                            ClassificationBadge(moveClass: moveClass, size: 18)
+                            Text(moveClass.title).font(.callout.weight(.semibold))
+                        } left: { count(white.counts[moveClass] ?? 0, moveClass) } right: { count(black.counts[moveClass] ?? 0, moveClass) }
+                    }
                 }
-                Divider()
-                ForEach(order, id: \.self) { moveClass in
-                    GridRow {
-                        HStack(spacing: 6) {
-                            ClassificationBadge(moveClass: moveClass, size: 14)
-                            Text(moveClass.title)
+                card("Accuracy by phase") {
+                    ForEach(GamePhase.allCases, id: \.self) { phase in
+                        let w = white.phaseAccuracy[phase], b = black.phaseAccuracy[phase]
+                        if w != nil || b != nil {
+                            row { Text(phase.title).font(.callout.weight(.semibold)) } left: { percent(w, better: (w ?? 0) > (b ?? 0)) } right: { percent(b, better: (b ?? 0) > (w ?? 0)) }
                         }
-                        Text("\(white.counts[moveClass] ?? 0)").monospacedDigit()
-                        Text("\(black.counts[moveClass] ?? 0)").monospacedDigit()
                     }
                 }
-                Divider()
-                ForEach(GamePhase.allCases, id: \.self) { phase in
-                    GridRow {
-                        Text(phase.title)
-                        percent(white.phaseAccuracy[phase])
-                        percent(black.phaseAccuracy[phase])
-                    }
-                }
-                if let whiteTime = white.time, let blackTime = black.time {
-                    Divider()
-                    GridRow {
-                        Text("Avg time / move")
-                        Text(seconds(whiteTime.averageSeconds))
-                        Text(seconds(blackTime.averageSeconds))
-                    }
-                    GridRow {
-                        Text("Low-time moves")
-                        Text("\(whiteTime.lowTimeMoves)")
-                        Text("\(blackTime.lowTimeMoves)")
-                    }
-                    GridRow {
-                        Text("Errors in low time")
-                        Text("\(whiteTime.errorsInLowTime)")
-                        Text("\(blackTime.errorsInLowTime)")
-                    }
-                    GridRow {
-                        Text("Fast errors (< 2 s)")
-                        Text("\(whiteTime.fastErrors)")
-                        Text("\(blackTime.fastErrors)")
+                if let wt = white.time, let bt = black.time {
+                    card("Clock") {
+                        row { Text("Average per move").font(.callout.weight(.semibold)) } left: { plain(seconds(wt.averageSeconds)) } right: { plain(seconds(bt.averageSeconds)) }
+                        row { Text("Moves in time trouble").font(.callout.weight(.semibold)) } left: { plain("\(wt.lowTimeMoves)") } right: { plain("\(bt.lowTimeMoves)") }
+                        row { Text("Errors in time trouble").font(.callout.weight(.semibold)) } left: { warn(wt.errorsInLowTime) } right: { warn(bt.errorsInLowTime) }
+                        row { Text("Errors in under 2 s").font(.callout.weight(.semibold)) } left: { warn(wt.fastErrors) } right: { warn(bt.fastErrors) }
                     }
                 }
             }
-            .font(.callout)
-            .padding(12)
+            .padding(14)
         }
     }
 
-    private func percent(_ value: Double?) -> Text {
-        Text(value.map { String(format: "%.1f%%", $0) } ?? "–").monospacedDigit()
+    // MARK: Pieces
+
+    private func tile(_ name: String, _ accuracy: Double?, isWhite: Bool) -> some View {
+        VStack(spacing: 4) {
+            HStack(spacing: 6) {
+                RoundedRectangle(cornerRadius: 3).fill(isWhite ? Color.white : AppStyle.raised)
+                    .frame(width: 12, height: 12)
+                Text(name).font(.caption.weight(.heavy)).foregroundStyle(AppStyle.tertiaryText).lineLimit(1)
+            }
+            Text(accuracy.map { String(format: "%.1f", $0) } ?? "–")
+                .font(.system(size: 28, weight: .black)).monospacedDigit()
+            Text("accuracy").font(.caption2.weight(.bold)).foregroundStyle(AppStyle.tertiaryText)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+        .background(AppStyle.pageBackground, in: .rect(cornerRadius: 12))
+    }
+
+    private func card(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title.uppercased()).font(.caption.weight(.heavy)).tracking(0.8).foregroundStyle(AppStyle.tertiaryText)
+            content()
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppStyle.pageBackground, in: .rect(cornerRadius: 12))
+    }
+
+    /// Label on the left, White's value, Black's value.
+    private func row(@ViewBuilder _ label: () -> some View, @ViewBuilder left: () -> some View,
+                     @ViewBuilder right: () -> some View) -> some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 8) { label() }
+            Spacer(minLength: 4)
+            left().frame(width: 56, alignment: .trailing)
+            right().frame(width: 56, alignment: .trailing)
+        }
+    }
+
+    private func count(_ n: Int, _ moveClass: MoveClass) -> some View {
+        Text("\(n)").font(.callout.weight(n > 0 ? .heavy : .regular).monospacedDigit())
+            .foregroundStyle(n > 0 && moveClass.isError ? moveClass.color : n > 0 ? .white : AppStyle.tertiaryText)
+    }
+
+    private func percent(_ value: Double?, better: Bool) -> some View {
+        Text(value.map { String(format: "%.1f%%", $0) } ?? "–").font(.callout.weight(.bold).monospacedDigit())
+            .foregroundStyle(better ? AppStyle.accent : .white)
+    }
+
+    private func plain(_ text: String) -> some View {
+        Text(text).font(.callout.weight(.bold).monospacedDigit())
+    }
+
+    private func warn(_ n: Int) -> some View {
+        Text("\(n)").font(.callout.weight(.bold).monospacedDigit()).foregroundStyle(n > 0 ? AppStyle.coral : .white)
     }
 
     private func seconds(_ value: Double?) -> String {

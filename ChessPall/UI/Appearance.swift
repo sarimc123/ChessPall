@@ -17,20 +17,56 @@ enum PieceSet: String, CaseIterable, Identifiable {
     }
 }
 
-/// The app's one look: Chess.com-like. Dark charcoal, green accent, chunky buttons, rounded text.
+/// The app's one look: Chess.com-like dark charcoal with a green accent, plus Fitness-style ring colors.
 enum AppStyle {
-    static let accent = Color(red: 0.51, green: 0.71, blue: 0.30)
-    static let pageBackground = Color(red: 0.19, green: 0.18, blue: 0.17)
-    static let cardBackground = Color(red: 0.15, green: 0.14, blue: 0.13)
+    // Surfaces
+    static let pageBackground = Color(hex: 0x302E2B)
+    static let cardBackground = Color(hex: 0x262421)
+    static let raised = Color(hex: 0x3C3A37)
+    // Text
+    static let secondaryText = Color(hex: 0xC3C2C1)
+    static let tertiaryText = Color(hex: 0xA7A6A2)
+    // Accent (buttons, "good")
+    static let accent = Color(hex: 0x81B64C)
+    static let accentEdge = Color(hex: 0x537A2E)
+    static let accentTrack = Color(hex: 0x33421F)
+    // Ring / category colors with their dark tints
+    static let red = Color(hex: 0xFA412D)
+    static let redTrack = Color(hex: 0x4A2B29)
+    static let coral = Color(hex: 0xFA8A7B)
+    static let coralTint = Color(hex: 0x5A2E2A)
+    static let gold = Color(hex: 0xF7C631)
+    static let goldTint = Color(hex: 0x4A3D24)
+    static let blue = Color(hex: 0x6FB3F0)
+    static let blueTint = Color(hex: 0x23384A)
+    static let purple = Color(hex: 0xC792EA)
+    // Session banner
+    static let banner = Color(hex: 0x3A4A2A)
+    static let bannerLabel = Color(hex: 0xB6E07F)
+    static let bannerText = Color(hex: 0xD6E7C3)
+    static let bannerControl = Color(hex: 0x2C3A20)
+}
+
+extension Color {
+    /// 0xRRGGBB
+    init(hex: UInt32) {
+        self.init(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255,
+                  blue: Double(hex & 0xFF) / 255)
+    }
 }
 
 extension View {
     /// Rounded card used on Today, Train and Progress.
     func appCard(tint: Color? = nil) -> some View {
-        padding(18)
+        padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background((tint ?? .clear).opacity(0.18), in: .rect(cornerRadius: 12))
-            .background(AppStyle.cardBackground, in: .rect(cornerRadius: 12))
+            .background((tint ?? .clear).opacity(0.18), in: .rect(cornerRadius: 16))
+            .background(AppStyle.cardBackground, in: .rect(cornerRadius: 16))
+    }
+
+    /// Secondary action: raised gray, rounded.
+    func appSecondaryButton() -> some View {
+        buttonStyle(RaisedButtonStyle())
     }
 
     /// Big main action button.
@@ -60,15 +96,29 @@ struct ChunkyButtonStyle: ButtonStyle {
         configuration.label
             .font(.title3.weight(.heavy))
             .foregroundStyle(.white)
-            .padding(.horizontal, 24)
-            .padding(.vertical, 12)
+            .padding(.horizontal, 28)
+            .padding(.vertical, 13)
             .background {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 10).fill(color.mix(with: .black, by: 0.35)).offset(y: 4)
-                    RoundedRectangle(cornerRadius: 10).fill(color)
+                    RoundedRectangle(cornerRadius: 12).fill(color.mix(with: .black, by: 0.35)).offset(y: 5)
+                    RoundedRectangle(cornerRadius: 12).fill(color)
                 }
             }
-            .offset(y: configuration.isPressed ? 3 : 0)
-            .padding(.bottom, 4)
+            .offset(y: configuration.isPressed ? 4 : 0)
+            .padding(.bottom, 5)
+            .contentShape(Rectangle())
+    }
+}
+
+/// Secondary button: raised charcoal, rounded, bold.
+struct RaisedButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.body.weight(.bold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 9)
+            .background(AppStyle.raised.opacity(configuration.isPressed ? 0.7 : 1), in: .rect(cornerRadius: 10))
+            .contentShape(Rectangle())
     }
 }

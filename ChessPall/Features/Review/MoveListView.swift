@@ -33,42 +33,46 @@ struct MoveListView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 2) {
+                LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(rows) { row in
                         HStack(spacing: 4) {
-                            Text("\(row.number).")
-                                .foregroundStyle(.secondary)
-                                .frame(width: 36, alignment: .trailing)
+                            Text("\(row.number)")
+                                .font(.callout.weight(.semibold).monospacedDigit())
+                                .foregroundStyle(AppStyle.tertiaryText)
+                                .frame(width: 30, alignment: .trailing)
                             cell(row.whitePly, placeholder: "…")
                             cell(row.blackPly, placeholder: "")
                         }
+                        .padding(.vertical, 2)
+                        .background(row.number % 2 == 0 ? AppStyle.pageBackground.opacity(0.35) : .clear)
                         .id(row.number)
                     }
                 }
-                .padding(8)
+                .padding(.vertical, 8)
             }
             .onChange(of: currentPly) { _, ply in
                 guard ply > 0 else { return }
                 withAnimation { proxy.scrollTo(game.indices[ply - 1].number) }
             }
         }
-        .font(.system(.body, design: .monospaced))
+        .font(.body.weight(.semibold))
     }
 
     @ViewBuilder
     private func cell(_ ply: Int?, placeholder: String) -> some View {
         if let ply {
-            HStack(spacing: 4) {
+            HStack(spacing: 5) {
                 Text(game.moves[ply - 1].san)
+                    .font(.body.weight(ply == currentPly ? .heavy : .semibold))
+                    .foregroundStyle(ply == currentPly ? Color.white : AppStyle.secondaryText)
                 if let moveClass = badge(for: ply) {
-                    ClassificationBadge(moveClass: moveClass, size: 13)
+                    ClassificationBadge(moveClass: moveClass, size: 14)
                 }
             }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(ply == currentPly ? AppStyle.raised : Color.clear, in: .rect(cornerRadius: 6))
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(ply == currentPly ? Color.accentColor.opacity(0.3) : Color.clear,
-                        in: .rect(cornerRadius: 4))
             .contentShape(.rect)
             .onTapGesture { onSelect(ply) }
         } else {
@@ -79,10 +83,10 @@ struct MoveListView: View {
         }
     }
 
-    /// Show badges for notable moves only, to keep the list readable.
+    /// Badges only where something happened (brilliant, great, and every error), so the list stays calm.
     private func badge(for ply: Int) -> MoveClass? {
         guard let classes, ply - 1 < classes.count else { return nil }
         let moveClass = classes[ply - 1]
-        return [.good, .excellent, .forced].contains(moveClass) ? nil : moveClass
+        return [.brilliant, .great, .inaccuracy, .mistake, .miss, .blunder].contains(moveClass) ? moveClass : nil
     }
 }

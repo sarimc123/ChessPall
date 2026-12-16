@@ -17,13 +17,11 @@ struct GamesListView: View {
         let visible = viewModel.filtered(games)
         HStack(spacing: 0) {
             VStack(spacing: 0) {
-                List(visible, selection: $selectedID) { game in
-                    GameRow(game: game).tag(game.id)
-                }
-                Divider()
+                GameListColumn(games: visible, selectedID: $selectedID)
                 statusBar(count: visible.count)
             }
-            .frame(width: 300)
+            .frame(width: 320)
+            .background(AppStyle.cardBackground)
             .dropDestination(for: URL.self) { urls, _ in
                 for url in urls {
                     if let game = viewModel.addFile(url, context: context, myNames: myNames) {
@@ -78,7 +76,8 @@ struct GamesListView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(8)
+        .padding(12)
+        .background(AppStyle.pageBackground.opacity(0.5))
     }
 
     @ToolbarContentBuilder
@@ -102,40 +101,6 @@ struct GamesListView: View {
                 }
                 Toggle("Rated only", isOn: $viewModel.ratedOnly)
             }
-        }
-    }
-}
-
-/// One row: W/L/D badge, opponent, time class, date, opening.
-private struct GameRow: View {
-    let game: GameRecord
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Text(badge.text)
-                .font(.caption.bold())
-                .foregroundStyle(.white)
-                .frame(width: 22, height: 22)
-                .background(badge.color, in: .rect(cornerRadius: 4))
-            VStack(alignment: .leading, spacing: 2) {
-                Text("vs \(game.opponent)\(game.oppRating.map { " (\($0))" } ?? "")")
-                    .lineLimit(1)
-                Text("\(game.timeClass.capitalized) · \(game.playedAt.formatted(date: .abbreviated, time: .omitted))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                if let opening = game.openingName {
-                    Text(opening).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                }
-            }
-        }
-        .padding(.vertical, 2)
-    }
-
-    private var badge: (text: String, color: Color) {
-        switch game.outcome {
-        case .win: ("W", .green)
-        case .loss: ("L", .red)
-        case .draw: ("D", .gray)
         }
     }
 }

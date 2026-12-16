@@ -38,7 +38,7 @@ struct ReviewView: View {
             .padding(16)
             .frame(minWidth: 400, minHeight: 400)
             Divider()
-            sidePanel.frame(width: 300)
+            sidePanel.frame(width: 340).background(AppStyle.cardBackground)
         }
         .toolbar { toolbarButtons }
         .task {
@@ -69,24 +69,40 @@ struct ReviewView: View {
 
     private var boardArea: some View {
         GeometryReader { geo in
-            let side = max(0, min(geo.size.width - 30, geo.size.height))
-            HStack(spacing: 8) {
-                EvalBar(score: viewModel.currentEval, isFlipped: viewModel.isFlipped)
-                    .frame(width: 22, height: side)
-                BoardView(position: viewModel.position,
-                          lastMove: viewModel.lastMove,
-                          isFlipped: viewModel.isFlipped,
-                          arrows: boardArrows,
-                          highlightColor: highlightColor,
-                          selectedSquare: viewModel.retry?.selected,
-                          targets: viewModel.retry?.targets ?? [],
-                          hintSquare: viewModel.retry?.hintSquare,
-                          onTap: viewModel.retry.map { retry in { (square: Square) in retry.tap(square) } })
-                    .frame(width: side, height: side)
-                    .overlay(alignment: .top) { lineBanner }
+            let side = max(0, min(geo.size.width - 30, geo.size.height - 2 * 44))
+            VStack(spacing: 10) {
+                playerBar(white: viewModel.isFlipped).frame(width: side + 30)
+                HStack(spacing: 8) {
+                    EvalBar(score: viewModel.currentEval, isFlipped: viewModel.isFlipped)
+                        .frame(width: 22, height: side)
+                    BoardView(position: viewModel.position,
+                              lastMove: viewModel.lastMove,
+                              isFlipped: viewModel.isFlipped,
+                              arrows: boardArrows,
+                              highlightColor: highlightColor,
+                              selectedSquare: viewModel.retry?.selected,
+                              targets: viewModel.retry?.targets ?? [],
+                              hintSquare: viewModel.retry?.hintSquare,
+                              onTap: viewModel.retry.map { retry in { (square: Square) in retry.tap(square) } })
+                        .frame(width: side, height: side)
+                        .clipShape(.rect(cornerRadius: 6))
+                        .overlay(alignment: .top) { lineBanner }
+                }
+                playerBar(white: !viewModel.isFlipped).frame(width: side + 30)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+
+    private func playerBar(white: Bool) -> some View {
+        let names = (white: viewModel.game.map { name($0.white, "White") } ?? "White",
+                     black: viewModel.game.map { name($0.black, "Black") } ?? "Black")
+        let meWhite = record.myColor == "white"
+        return PlayerBar(name: white ? names.white : names.black,
+                         rating: white == meWhite ? record.myRating : record.oppRating,
+                         seconds: viewModel.clockSeconds(white: white),
+                         isWhite: white,
+                         toMove: (viewModel.position.sideToMove == .white) == white)
     }
 
     /// Last-move squares take the color of that move's label.
@@ -134,15 +150,19 @@ struct ReviewView: View {
             if let game = viewModel.game {
                 header(game)
                 if viewModel.analysis != nil, !viewModel.isPreviewing {
-                    Picker("Panel", selection: $tab) {
-                        ForEach(PanelTab.allCases) { Text($0.rawValue).tag($0) }
+                    HStack(spacing: 4) {
+                        ForEach(PanelTab.allCases) { option in
+                            Button(option.rawValue) { tab = option }
+                                .buttonStyle(ChipButtonStyle(foreground: tab == option ? .white : AppStyle.tertiaryText,
+                                                             background: tab == option ? AppStyle.raised : .clear))
+                        }
                     }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 8)
+                    .padding(4)
+                    .background(AppStyle.pageBackground, in: .capsule)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 10)
                 }
-                Divider()
+                Divider().overlay(AppStyle.raised)
                 if tab == .summary, !viewModel.isPreviewing, let summary = viewModel.summary {
                     ReviewSummaryView(white: summary.white, black: summary.black,
                                       whiteName: name(game.white, "White"),
@@ -153,7 +173,7 @@ struct ReviewView: View {
                     } else if viewModel.line != nil {
                         lineSection
                     } else {
-                        analysisSection
+                        ReviewCoachPanel(viewModel: viewModel, record: record) { startAnalysis() }
                     }
                     MoveListView(game: game, currentPly: viewModel.ply,
                                  classes: viewModel.analysis?.plies.map(\.classification)) { viewModel.go(to: $0) }
@@ -169,13 +189,13 @@ struct ReviewView: View {
 
     private func header(_ game: LoadedGame) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("\(name(game.white, "White")) – \(name(game.black, "Black"))").font(.headline)
-            Text(game.result).foregroundStyle(.secondary)
+            Text("\(name(game.white, "White")) – \(name(game.black, "Black"))").font(.title3.weight(.black))
+            Text(game.result).font(.headline).foregroundStyle(AppStyle.tertiaryText)
             if let opening = viewModel.analysis?.openingName {
                 Text(openingLine(opening)).font(.caption).foregroundStyle(.secondary).lineLimit(2)
             }
         }
-        .padding(12)
+        .padding(16)
     }
 
     @ViewBuilder
@@ -197,69 +217,9 @@ struct ReviewView: View {
         }
     }
 
-    @ViewBuilder
-    private var analysisSection: some View {
-        if let progress = viewModel.analysisProgress {
-            VStack(alignment: .leading, spacing: 4) {
-                ProgressView(value: Double(progress.done), total: Double(max(progress.total, 1)))
-                Text("Analyzing position \(progress.done) of \(progress.total)…")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            .padding(12)
-            Divider()
-        } else if let analysis = viewModel.analysis {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Accuracy  White \(percent(analysis.whiteAccuracy))  ·  Black \(percent(analysis.blackAccuracy))")
-                    .font(.callout.monospacedDigit())
-                if let ply = viewModel.currentPly {
-                    CoachBubble(moveClass: ply.classification,
-                                title: "\(ply.playedSAN) · \(ply.classification.title)",
-                                text: viewModel.coachText ?? "",
-                                eval: ply.evalAfter.text,
-                                motifs: ply.motifs?.dropFirst().map(\.text) ?? [])
-                    if viewModel.canRetry {
-                        Button("Retry this move", systemImage: "arrow.counterclockwise") {
-                            viewModel.toggleRetry(engine: environment.engine)
-                        }
-                    }
-                } else {
-                    Text("Step through the moves to see each label.").font(.caption).foregroundStyle(.secondary)
-                }
-                HStack(spacing: 8) {
-                    Button("Previous key moment", systemImage: "chevron.up") { viewModel.previousKeyMoment() }
-                        .keyboardShortcut(.upArrow, modifiers: [])
-                    Button("Next key moment", systemImage: "chevron.down") { viewModel.nextKeyMoment() }
-                        .keyboardShortcut(.downArrow, modifiers: [])
-                    Text(viewModel.keyMomentText).font(.caption).foregroundStyle(.secondary)
-                }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                Text("Space: show line · B: best-move arrow · R: retry")
-                    .font(.caption2).foregroundStyle(.tertiary)
-            }
-            .padding(12)
-            Divider()
-        } else if record.analysisStatus == "running" {
-            HStack(spacing: 6) {
-                ProgressView().controlSize(.small)
-                Text("Analyzing in the background…").font(.caption).foregroundStyle(.secondary)
-            }
-            .padding(12)
-            Divider()
-        } else {
-            Button("Analyze with Stockfish", systemImage: "cpu") { startAnalysis() }
-                .padding(12)
-            Divider()
-        }
-    }
-
     private func openingLine(_ name: String) -> String {
         let plies = viewModel.analysis?.bookPlies ?? 0
         return plies > 0 ? "\(name) · book until move \((plies + 1) / 2)" : name
-    }
-
-    private func percent(_ value: Double?) -> String {
-        value.map { String(format: "%.1f%%", $0) } ?? "–"
     }
 
     private func name(_ value: String, _ fallback: String) -> String {

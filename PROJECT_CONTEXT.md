@@ -1,5 +1,5 @@
 # ChessPall — Plan & Project Context
-_Last updated: 2026-12-14 · Status: M10 done (endgame trainer); next M11 (interface overhaul, questions first)_
+_Last updated: 2026-12-14 · Status: M11 done (interface overhaul); next M12 (extras)_
 
 ---
 
@@ -170,7 +170,7 @@ CChessPall                         ← git repo root
 │  │  ├─ AppEnvironment.swift       ← holds shared services (engine, clients, stores)
 │  │  └─ RootView.swift             ← NavigationSplitView + sidebar
 │  ├─ Features/
-│  │  ├─ Today/        TodayView (reads InsightsStore)
+│  │  ├─ Today/        TodayView, TodayFocusCard, TodayGamesCard (read InsightsStore)
 │  │  ├─ Games/        GamesListView, GamesListViewModel, ImportSheet (paste PGN in M1; usernames in M2)
 │  │  ├─ Review/       ReviewView, ReviewViewModel, MoveListView, EvalGraphView,
 │  │  │                KeyMomentsView, ClockGraphView, ReviewSummaryView
@@ -178,9 +178,9 @@ CChessPall                         ← git repo root
 │  │  ├─ Openings/     OpeningsView, OpeningsViewModel, OpeningDrillView, OpeningDrillViewModel (opened from Train)
 │  │  ├─ Train/        TrainHomeView, PuzzleView, PuzzleViewModel, SessionView, SessionViewModel, MistakeDeckView, MistakeDeckViewModel,
 │  │  │                MistakeDeckView, OpeningTrainerView (v2), EndgameTrainerView (v2)
-│  │  ├─ Progress/     ProgressPageView, WeaknessChartView
+│  │  ├─ Progress/     ProgressPageView, PlanFocusCard, WeaknessChartView
 │  │  └─ Settings/     SettingsView (usernames, Lichess token, engine depth/threads)
-│  ├─ UI/                            ← reusable components; Appearance.swift (PieceSet, AppStyle, appCard/appPrimaryButton/appPage/appStyleRoot), TrendBadge
+│  ├─ UI/                            ← reusable components; Appearance.swift (PieceSet, AppStyle palette, Color(hex:), appCard/appPrimaryButton/appSecondaryButton/appPage/appStyleRoot, Chunky/RaisedButtonStyle), Components.swift (ActivityRings, RingLegendRow, StatTile, IconTile, BarView, ChipButtonStyle, ScreenTitle, FlowLayout), PlayerBar, CoachBubble, TrendBadge
 │  │  ├─ Board/        BoardView, PieceView, PieceLayer, ArrowOverlay, SquareHighlights, BoardTheme
 │  │  ├─ EvalBar.swift
 │  │  ├─ ClassificationBadge.swift
@@ -577,7 +577,7 @@ Each milestone ends with something you can run.
 - [x] **M7c Board feel + look:** drag-and-drop pieces (click-to-move still works) on every interactive board (Retry, puzzles, later trainers); move / capture / check / wrong-move sounds with a mute toggle in Settings; real piece images (Staunty default + cburnett/Merida/California picker, credited in Settings) instead of Unicode glyphs; board color themes; app icon; visual pass on Today, Review and Train (spacing, cards, typography).
 - [x] **M9 Opening trainer (v2):** [M9a ✓ repertoire builder: your games + theory (openings.tsv next moves) + live Stockfish per position; pick/suggest/auto-fill your move in each position (RepertoireChoice); explore any move on the board; habits to fix] [M9b ✓ drill your chosen repertoire lines (opponent replies from your games + theory) with SRS on positions you get wrong, hooks in sessions] repertoire tree, drill mode, book-exit stats, optional explorer with token (skipped for now: needs a Lichess token).
 - [x] **M10 Endgame trainer (v2):** 12 curated positions in `endgames.json` (basic mates, opposition/key squares/square rule/rook pawn, Lucena, Philidor, Q vs pawn, wrong bishop), checked with Stockfish 19 before bundling; play vs perfect tablebase defence; your moves checked by the tablebase (Stockfish fallback); progress + mastery per position.
-- [ ] **M11 Interface overhaul:** a full design pass over every screen once they all exist (Today, Games, Review, Train, Progress, opening + endgame trainers, Settings): layout, navigation, typography, motion, board framing, empty states, onboarding. ⚠️ **Before starting, Claude asks Usman design questions** (references he likes, what feels off today, density, colors, which screens matter most) and shows mockups before building.
+- [x] **M11 Interface overhaul:** ✓ built 2026-12-16 from the approved mockups (claude.ai design canvas 'ChessPall redesign mockups'): palette + components, logo sidebar, Today, Train, Progress, Game review. a full design pass over every screen once they all exist (Today, Games, Review, Train, Progress, opening + endgame trainers, Settings): layout, navigation, typography, motion, board framing, empty states, onboarding. ⚠️ **Before starting, Claude asks Usman design questions** (references he likes, what feels off today, density, colors, which screens matter most) and shows mockups before building.
 - [ ] **M12 Extras (v2):** Brilliant, play-it-out vs limited Stockfish, estimated game rating, "Learn" mode for new tactics, JSON backup export/import.
 
 ---
@@ -718,6 +718,11 @@ Secrets.xcconfig
 | 2026-12-16 | Endgame trainer: the opponent plays the tablebase's best defence (first listed move); after each of your moves the tablebase must still give your goal or the move is taken back (counts as a mistake). Stockfish (depth 22) stands in when offline. Win = mate or promoting while winning; draw = hold 12 moves or reach a dead draw; > 60 moves = too slow | Perfect, instant facts (hard rule 1) |
 | 2026-12-16 | Mastered = solved once with 0 mistakes/hints. Endgame-phase focus areas get a 'Key endgame positions' task linking here | Simple progress |
 | 2026-12-16 | GameSync (app-wide, in AppEnvironment) replaces the Games screen's own sync: on launch, every 15 min while open, and on app activation if the last sync is 5+ min old; new games start the AnalysisQueue. Toggle in Settings (default on) | Games were only updating on manual Sync |
+| 2026-12-16 | Logo = Usman's 2×2 checker mark (Art/logo/chesspall-logo-original.png). App icon = the mark on a white rounded tile; in-app mark = Assets AppLogo (for the M11 sidebar); replaces the Staunty-knight icon | His design |
+| 2026-12-16 | M11 direction (Usman): Chess.com energy × Apple Fitness polish, balanced density; Today/Train felt plain; priority Progress > Training > Today > Review | Design questions before M11 |
+| 2026-12-16 | Palette in AppStyle: page #302E2B, cards #262421, raised #3C3A37, accent #81B64C (edge #537A2E); ring/category colors red #FA412D, gold #F7C631, coral #FA8A7B, blue #6FB3F0, purple #C792EA, each with a dark tint | One source of truth |
+| 2026-12-16 | Today rings = today's session parts (red mistakes, gold opening lines, green puzzles; done = finished steps, puzzles = attempts today). Progress rings = this week vs goals: minutes (session length × 7), 7 sessions, 50 puzzles. No fake checkboxes: plan tasks show frequency + an action button | Every number is real |
+| 2026-12-16 | Train home split out as TrainHomeContent (tiles: mistakes, openings, endgames, puzzles + quick theme chips); TrainRequest.puzzles theme is optional (nil = mixed). Review: player bars with clocks at the current move, coach as avatar + white bubble, actions as buttons (ReviewCoachPanel) | Keeps files < 300 lines |
 | 2026-12-14 | Retry state in RetryViewModel (owned by ReviewViewModel); BoardView gains onTap/targets/selected/hint | Keeps ReviewViewModel near 300 lines |
 
 ### 12.4 Status log
@@ -744,3 +749,6 @@ Secrets.xcconfig
 | 2026-12-14 | M9a rework | Repertoire builder: candidates from games + theory + live Stockfish, suggestions, RepertoireChoice, explore on board, auto-fill, tests | M9b drill + SRS | Auto-fill takes ~0.5–1 s per position |
 | 2026-12-14 | M9b | Opening drills (RepertoirePaths, OpeningDrill VM/View), SRS on repertoire moves, drill buttons in Openings and Train, openings step in sessions, tests | M10 Endgame trainer | |
 | 2026-12-16 | M10 | Endgame trainer: endgames.json (12, all Stockfish-checked), TablebaseClient, EndgameViewModel/View/HomeView, EndgameProgress, Train card, plan + Progress hook, tests. Plus automatic game sync (GameSync) | M11 Interface overhaul (ask design questions first) | |
+| 2026-12-16 | M11 | Interface overhaul: design components, logo sidebar, Today (session rings, stats, focus, new games), Train (banner, tiles, chips), Progress (week rings, accuracy, plan cards, costs, phases, openings), Review (player bars + clocks, coach bubble, action buttons, accuracy tiles) | M12 Extras | Trainer screens (puzzle, deck, openings, endgames) keep their layout with the new palette |
+| 2026-12-16 | M11 fixes | Sidebar = SidebarView: colored icon tile per screen (Today gold, Games blue, Train green, Progress coral, Settings gray; solid when selected), raised highlight, hover, status card, ⌘1–⌘5; 'What costs you the most' = plain rows (name · bar · value) instead of Swift Charts, whose labels overlapped | | |
+| 2026-12-16 | M11 polish | Games column = GameListColumn (grouped by day with W/L/D tally, compact rows: result tile, opponent + rating, time-control icon + opening, your accuracy colored); move list badges only for brilliant/great/errors, current move as raised pill, striped rows; Summary tab as cards (accuracy tiles, zero rows hidden, better phase in green, errors in coral); Moves/Summary switch as chips | Fit the M11 look |
