@@ -7,7 +7,6 @@ struct GamesListView: View {
     @Query(sort: \GameRecord.playedAt, order: .reverse) private var games: [GameRecord]
     @AppStorage(SettingsKeys.chessComUsername) private var chessComUser = ""
     @AppStorage(SettingsKeys.lichessUsername) private var lichessUser = ""
-    @AppStorage(SettingsKeys.contactEmail) private var email = ""
     @State private var viewModel = GamesListViewModel()
     @State private var selectedID: String?
     @State private var showingImport = false
@@ -71,10 +70,10 @@ struct GamesListView: View {
     private func statusBar(count: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
-                if viewModel.isSyncing { ProgressView().controlSize(.small) }
+                if environment.sync.isSyncing { ProgressView().controlSize(.small) }
                 Text("\(count) games").font(.caption.bold())
             }
-            if let status = viewModel.status {
+            if let status = viewModel.status ?? environment.sync.status {
                 Text(status).font(.caption).foregroundStyle(.secondary).lineLimit(3)
             }
         }
@@ -86,14 +85,10 @@ struct GamesListView: View {
     private var toolbarContent: some ToolbarContent {
         ToolbarItemGroup(placement: .navigation) {
             Button("Sync", systemImage: "arrow.triangle.2.circlepath") {
-                Task {
-                    await viewModel.sync(context: context, chessComUser: chessComUser,
-                                         lichessUser: lichessUser, email: email)
-                    environment.analysisQueue.start()
-                }
+                Task { await environment.sync.syncNow() }
             }
             .keyboardShortcut("r", modifiers: .command)
-            .disabled(viewModel.isSyncing)
+            .disabled(environment.sync.isSyncing)
 
             Button("Add PGN", systemImage: "doc.badge.plus") { showingImport = true }
                 .keyboardShortcut("v", modifiers: [.command, .shift])

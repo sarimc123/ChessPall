@@ -94,7 +94,7 @@ Priority: **MVP** = first usable app · **v1** = full core loop · **v2** = extr
 | Chess.com import by username (all months, incremental after first run) | MVP |
 | Lichess import by username (streamed, with clocks/evals/opening) | MVP |
 | Paste PGN / drag-drop .pgn file | MVP |
-| Auto-sync on launch + "Sync now" button | v1 |
+| Auto-sync on launch, every 15 min and on app focus + "Sync now" button (done 2026-12-16) | v1 |
 | Filters: time class (bullet/blitz/rapid/daily), rated only, date range | v1 |
 | Dedupe by source + game ID | MVP |
 
@@ -203,6 +203,7 @@ CChessPall                         ← git repo root
 │  │  ├─ LichessClient.swift
 │  │  ├─ TablebaseClient.swift
 │  │  ├─ ImportService.swift        ← fetch → parse → dedupe → save
+│  │  ├─ GameSync.swift             ← automatic sync (launch, 15 min, app focus) → AnalysisQueue
 │  │  ├─ AnalysisQueue.swift        ← background analysis, newest games first
 │  │  ├─ MistakeDeck.swift          ← cards from your errors (sync) + due queries
 │  │  ├─ PositionEvaluator.swift    ← cached Stockfish evals for the opening builder
@@ -716,6 +717,7 @@ Secrets.xcconfig
 | 2026-12-14 | Drill grading: fast < 15 s, wrong move shows your move and must be played (failed), correct on a not-due card changes nothing. Nothing due → practice on random lines. Sessions add up to 4 due lines (1 min each) after the mistake warm-up | Chessable-style |
 | 2026-12-16 | Endgame trainer: the opponent plays the tablebase's best defence (first listed move); after each of your moves the tablebase must still give your goal or the move is taken back (counts as a mistake). Stockfish (depth 22) stands in when offline. Win = mate or promoting while winning; draw = hold 12 moves or reach a dead draw; > 60 moves = too slow | Perfect, instant facts (hard rule 1) |
 | 2026-12-16 | Mastered = solved once with 0 mistakes/hints. Endgame-phase focus areas get a 'Key endgame positions' task linking here | Simple progress |
+| 2026-12-16 | GameSync (app-wide, in AppEnvironment) replaces the Games screen's own sync: on launch, every 15 min while open, and on app activation if the last sync is 5+ min old; new games start the AnalysisQueue. Toggle in Settings (default on) | Games were only updating on manual Sync |
 | 2026-12-14 | Retry state in RetryViewModel (owned by ReviewViewModel); BoardView gains onTap/targets/selected/hint | Keeps ReviewViewModel near 300 lines |
 
 ### 12.4 Status log
@@ -741,4 +743,4 @@ Secrets.xcconfig
 | 2026-12-14 | M9a | Repertoire tree + Openings browser (scores, errors, engine fixes, book exit), Train card, Progress hook, M8 removed from plan, tests | M9b drill + SRS | |
 | 2026-12-14 | M9a rework | Repertoire builder: candidates from games + theory + live Stockfish, suggestions, RepertoireChoice, explore on board, auto-fill, tests | M9b drill + SRS | Auto-fill takes ~0.5–1 s per position |
 | 2026-12-14 | M9b | Opening drills (RepertoirePaths, OpeningDrill VM/View), SRS on repertoire moves, drill buttons in Openings and Train, openings step in sessions, tests | M10 Endgame trainer | |
-| 2026-12-16 | M10 | Endgame trainer: endgames.json (12, Stockfish-checked), TablebaseClient, EndgameViewModel/View/HomeView, EndgameProgress, Train card, plan + Progress hook, tests | M11 Interface overhaul (ask design questions first) | endgames.json needs approval to write (auto mode) |
+| 2026-12-16 | M10 | Endgame trainer: endgames.json (12, all Stockfish-checked), TablebaseClient, EndgameViewModel/View/HomeView, EndgameProgress, Train card, plan + Progress hook, tests. Plus automatic game sync (GameSync) | M11 Interface overhaul (ask design questions first) | |

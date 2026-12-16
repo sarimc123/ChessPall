@@ -1,4 +1,6 @@
 import SwiftUI
+import AppKit
+import Combine
 
 enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
     case today, games, train, progress, settings
@@ -46,12 +48,27 @@ struct RootView: View {
             .appPage()
         }
         .appStyleRoot()
-        .task { environment.analysisQueue.start() }
+        .task {
+            environment.analysisQueue.start()
+            environment.sync.startAutomatic()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            environment.sync.syncIfStale()
+        }
     }
 
     /// Background analysis status at the bottom of the sidebar.
     @ViewBuilder
     private var queueStatus: some View {
+        if environment.sync.isSyncing {
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Getting new games…").font(.caption).foregroundStyle(.secondary)
+                Spacer()
+            }
+            .padding(.horizontal, 10)
+            .padding(.top, 10)
+        }
         let queue = environment.analysisQueue
         if queue.isRunning || queue.isPaused {
             HStack(spacing: 6) {

@@ -1,0 +1,122 @@
+[
+  {
+    "id": "kq-mate",
+    "category": "Basic mates",
+    "title": "Queen mate",
+    "fen": "8/8/8/4k3/8/8/8/3QK3 w - - 0 1",
+    "goal": "win",
+    "level": 1,
+    "idea": "Use the queen to shrink the king's box a knight's move away, then bring your king up and mate on the edge.",
+    "hint": "Never leave the enemy king with no moves unless it's mate: watch for stalemate."
+  },
+  {
+    "id": "kr-mate",
+    "category": "Basic mates",
+    "title": "Rook mate",
+    "fen": "8/8/8/4k3/8/8/8/R3K3 w - - 0 1",
+    "goal": "win",
+    "level": 2,
+    "idea": "Cut the king off with the rook, walk your king up to face it (opposition), then check to push it back one rank at a time.",
+    "hint": "When the kings face each other, give a rook check along the rank."
+  },
+  {
+    "id": "two-rooks",
+    "category": "Basic mates",
+    "title": "Ladder mate",
+    "fen": "8/8/3k4/8/8/8/8/R3K2R w - - 0 1",
+    "goal": "win",
+    "level": 1,
+    "idea": "The two rooks take turns checking and guarding the next rank, like climbing a ladder. Your king can stay home.",
+    "hint": "If the king attacks a rook, move it to the far side of the board."
+  },
+  {
+    "id": "king-in-front",
+    "category": "Pawn endings",
+    "title": "King in front of the pawn",
+    "fen": "4k3/8/4K3/4P3/8/8/8/8 w - - 0 1",
+    "goal": "win",
+    "level": 1,
+    "idea": "With your king on the 6th rank in front of the pawn, the win is guaranteed: use the opposition to escort the pawn.",
+    "hint": "Don't push the pawn too early: keep your king in front."
+  },
+  {
+    "id": "key-square",
+    "category": "Pawn endings",
+    "title": "Reach a key square",
+    "fen": "8/4k3/8/3K4/3P4/8/8/8 w - - 0 1",
+    "goal": "win",
+    "level": 2,
+    "idea": "A pawn on the 4th rank has key squares two ranks in front of it (c6, d6, e6). If your king reaches one, the pawn queens.",
+    "hint": "Look for the key square the black king can't cover."
+  },
+  {
+    "id": "opposition-draw",
+    "category": "Pawn endings",
+    "title": "Hold with the opposition",
+    "fen": "4k3/8/8/4K3/4P3/8/8/8 b - - 0 1",
+    "goal": "draw",
+    "level": 2,
+    "idea": "Defend by taking the opposition: stand directly in front of the enemy king with one square between you, when it's their move.",
+    "hint": "Retreat straight back, never to the side, and retake the opposition."
+  },
+  {
+    "id": "rook-pawn-draw",
+    "category": "Pawn endings",
+    "title": "Rook pawn: run to the corner",
+    "fen": "k7/8/1K6/P7/8/8/8/8 b - - 0 1",
+    "goal": "draw",
+    "level": 1,
+    "idea": "An a- or h-pawn can't win if your king reaches the corner in front of it: the worst that happens is stalemate.",
+    "hint": "Shuffle between the corner squares; don't walk out."
+  },
+  {
+    "id": "square-rule",
+    "category": "Pawn endings",
+    "title": "The square of the pawn",
+    "fen": "7k/8/8/p7/8/8/5K2/8 w - - 0 1",
+    "goal": "draw",
+    "level": 1,
+    "idea": "Draw a square from the pawn to its queening rank. If your king can step inside it, you catch the pawn.",
+    "hint": "Head diagonally toward the pawn's path."
+  },
+  {
+    "id": "lucena",
+    "category": "Rook endings",
+    "title": "Lucena: build a bridge",
+    "fen": "2K5/2P1k3/8/8/8/8/1r6/3R4 w - - 0 1",
+    "goal": "win",
+    "level": 3,
+    "idea": "Lucena: bring your rook to the 4th rank first, then walk the king out. When the checks come, block them with the rook (the 'bridge').",
+    "hint": "The classic plan lifts the rook to the 4th rank (Rd4) before the king walks out. Hint shows a tablebase-winning move."
+  },
+  {
+    "id": "philidor",
+    "category": "Rook endings",
+    "title": "Philidor: the third-rank defence",
+    "fen": "4k3/8/r7/4PK2/8/8/8/7R b - - 0 1",
+    "goal": "draw",
+    "level": 3,
+    "idea": "Philidor: keep your rook on your 3rd rank (the 6th here) so their king can't come forward. When the pawn advances, swing the rook behind and check from far away.",
+    "hint": "Keep the rook on the 6th rank until the pawn moves to e6."
+  },
+  {
+    "id": "queen-vs-pawn",
+    "category": "Queen endings",
+    "title": "Queen vs pawn on the 7th",
+    "fen": "8/8/8/8/1Q6/8/4pk2/7K w - - 0 1",
+    "goal": "win",
+    "level": 3,
+    "idea": "Check and pin until the enemy king is forced in front of its own pawn. Each time that happens, you gain a tempo to bring your king closer.",
+    "hint": "Aim to make the king stand on e1, in front of the pawn."
+  },
+  {
+    "id": "wrong-bishop",
+    "category": "Minor pieces",
+    "title": "Wrong bishop",
+    "fen": "k7/8/8/PKB5/8/8/8/8 b - - 0 1",
+    "goal": "draw",
+    "level": 1,
+    "idea": "A rook pawn plus a bishop that can't control the queening corner is a draw if your king gets to the corner.",
+    "hint": "Stay on a8/b8 and keep the king in the corner."
+  }
+]

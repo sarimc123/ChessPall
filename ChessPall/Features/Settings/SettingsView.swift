@@ -7,6 +7,7 @@ nonisolated enum SettingsKeys {
     static let contactEmail = "contactEmail"
     static let insightsIncludeBullet = "insightsIncludeBullet"
     static let sessionMinutes = "train.sessionMinutes"
+    static let autoSync = "sync.automatic"
     static let pieceSet = "appearance.pieceSet"
     static let boardTheme = "appearance.boardTheme"
     static let soundOn = "appearance.soundOn"
@@ -17,14 +18,20 @@ struct SettingsView: View {
     @AppStorage(SettingsKeys.chessComUsername) private var chessComUser = ""
     @AppStorage(SettingsKeys.lichessUsername) private var lichessUser = ""
     @AppStorage(SettingsKeys.contactEmail) private var email = ""
+    @AppStorage(SettingsKeys.autoSync) private var autoSync = true
     @AppStorage(SettingsKeys.insightsIncludeBullet) private var includeBullet = false
     @State private var viewModel = SettingsViewModel()
 
     var body: some View {
         Form {
-            Section("Accounts") {
+            Section {
                 TextField("Chess.com username", text: $chessComUser)
                 TextField("Lichess username", text: $lichessUser)
+                Toggle("Get new games automatically", isOn: $autoSync)
+            } header: {
+                Text("Accounts")
+            } footer: {
+                Text("Checks for new games when the app opens, every 15 minutes, and when you switch back to it. New games are analyzed in the background.")
             }
             Section {
                 TextField("Contact email", text: $email)

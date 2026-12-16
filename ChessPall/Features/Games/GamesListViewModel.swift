@@ -29,7 +29,6 @@ final class GamesListViewModel {
     var timeFilter: TimeFilter = .all
     var dateFilter: DateFilter = .all
     var ratedOnly = false
-    private(set) var isSyncing = false
     private(set) var status: String?
     private(set) var pasteError: String?
 
@@ -41,39 +40,6 @@ final class GamesListViewModel {
             && (!ratedOnly || game.rated)
             && (cutoff.map { game.playedAt >= $0 } ?? true)
         }
-    }
-
-    func sync(context: ModelContext, chessComUser: String, lichessUser: String, email: String) async {
-        guard !isSyncing else { return }
-        isSyncing = true
-        defer { isSyncing = false }
-
-        let service = ImportService(context: context)
-        let chessCom = chessComUser.trimmingCharacters(in: .whitespaces)
-        let lichess = lichessUser.trimmingCharacters(in: .whitespaces)
-        var results: [String] = []
-
-        if !chessCom.isEmpty {
-            do {
-                let added = try await service.syncChessCom(username: chessCom, email: email) { [weak self] in
-                    self?.status = $0
-                }
-                results.append("Chess.com: \(added) new")
-            } catch {
-                results.append(error.localizedDescription)
-            }
-        }
-        if !lichess.isEmpty {
-            do {
-                let added = try await service.syncLichess(username: lichess) { [weak self] in
-                    self?.status = $0
-                }
-                results.append("Lichess: \(added) new")
-            } catch {
-                results.append(error.localizedDescription)
-            }
-        }
-        status = results.isEmpty ? "Add your usernames in Settings first." : results.joined(separator: " · ")
     }
 
     func addPasted(_ text: String, context: ModelContext, myNames: [String]) -> GameRecord? {
