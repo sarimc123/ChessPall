@@ -203,7 +203,7 @@ final class EndgameViewModel {
     }
 
     /// Only kings, or kings plus one minor piece: nobody can win.
-    static func isDeadDraw(_ position: Position) -> Bool {
+    nonisolated static func isDeadDraw(_ position: Position) -> Bool {
         let others = position.pieces.filter { $0.kind != .king }
         return others.isEmpty || (others.count == 1 && (others[0].kind == .bishop || others[0].kind == .knight))
     }

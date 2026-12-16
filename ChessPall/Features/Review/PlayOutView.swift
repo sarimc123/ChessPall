@@ -1,4 +1,5 @@
 import SwiftUI
+import ChessKit
 
 /// Sheet: play the position out against limited-strength Stockfish.
 struct PlayOutView: View {

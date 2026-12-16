@@ -114,7 +114,7 @@ struct PuzzleView: View {
     }
 
     /// Hide Lichess bookkeeping tags like "short" / "long".
-    private static func isShownTheme(_ theme: String) -> Bool {
+    nonisolated private static func isShownTheme(_ theme: String) -> Bool {
         !["short", "long", "veryLong", "oneMove", "master", "masterVsMaster", "superGM"].contains(theme)
     }
 }

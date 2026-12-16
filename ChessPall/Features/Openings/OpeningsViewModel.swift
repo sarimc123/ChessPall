@@ -244,7 +244,7 @@ final class OpeningsViewModel {
 
 /// Which positions "Fill from my games" covers.
 enum AutoBuildPlan {
-    static let limit = 80
+    nonisolated static let limit = 80
 
     /// Your-turn positions reached 2+ times, following lines played 2+ times, shallowest first.
     nonisolated static func positions(in repertoire: Repertoire) -> [RepertoireNode] {

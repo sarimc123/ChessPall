@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import ChessKit
 @testable import ChessPall
 
 struct SpacedRepetitionTests {
