@@ -176,6 +176,7 @@ struct ProgressPageView: View {
         if task.kind == .puzzles, let theme = area.puzzleTheme, PuzzleStore.isInstalled {
             return ("Start", .puzzles(theme: theme, title: area.title))
         }
+        if task.id.hasSuffix(".endgames") { return ("Open", .endgames) }
         if task.id.hasSuffix(".deck") { return ("Review", .mistakes(tag: area.key)) }
         if area.kind == .opening, task.kind == .drill { return ("Openings", .openings) }
         return nil

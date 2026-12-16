@@ -1,5 +1,5 @@
 # ChessPall — Plan & Project Context
-_Last updated: 2026-12-14 · Status: M9 done (repertoire builder + drills); M8 dropped; next M10 (endgame trainer)_
+_Last updated: 2026-12-14 · Status: M10 done (endgame trainer); next M11 (interface overhaul, questions first)_
 
 ---
 
@@ -174,6 +174,7 @@ CChessPall                         ← git repo root
 │  │  ├─ Games/        GamesListView, GamesListViewModel, ImportSheet (paste PGN in M1; usernames in M2)
 │  │  ├─ Review/       ReviewView, ReviewViewModel, MoveListView, EvalGraphView,
 │  │  │                KeyMomentsView, ClockGraphView, ReviewSummaryView
+│  │  ├─ Endgames/     EndgameHomeView, EndgameView, EndgameViewModel (opened from Train)
 │  │  ├─ Openings/     OpeningsView, OpeningsViewModel, OpeningDrillView, OpeningDrillViewModel (opened from Train)
 │  │  ├─ Train/        TrainHomeView, PuzzleView, PuzzleViewModel, SessionView, SessionViewModel, MistakeDeckView, MistakeDeckViewModel,
 │  │  │                MistakeDeckView, OpeningTrainerView (v2), EndgameTrainerView (v2)
@@ -193,10 +194,11 @@ CChessPall                         ← git repo root
 │  │  │                ForkDetector, PinDetector, SkewerDetector, DiscoveredAttackDetector,
 │  │  │                MateDetector, BackRankDetector, TacticTagger
 │  │  ├─ Coach/        MoveFacts, TemplateExplainer
+│  │  ├─ Endgames/     Endgame (+EndgameOutcome)
 │  │  ├─ Training/     Puzzle (+PuzzleChecker), PuzzleRating
 │  │  ├─ Openings/     Repertoire (+RepertoireGame/Node/Move/Problem), OpeningAdvisor (+OpeningCandidate), RepertoirePaths
 │  │  └─ Plan/         GameInput (+GameJump), GameDigest, FocusArea, WeaknessProfile, PlanBuilder, SessionBuilder (+SessionStep), SpacedRepetition (+SRSState)
-│  ├─ Services/
+│  ├─ Services/                       (TablebaseClient.swift ← tablebase.lichess.ovh, cached)
 │  │  ├─ ChessComClient.swift
 │  │  ├─ LichessClient.swift
 │  │  ├─ TablebaseClient.swift
@@ -573,7 +575,7 @@ Each milestone ends with something you can run.
 - [x] **M7 Training:** [M7a ✓ puzzle DB script, PuzzleStore, PuzzleView, puzzle rating, Train tab] [M7b ✓ MistakeCard deck + SRS, SessionBuilder, Today session, detector accuracy test] puzzle DB script + `PuzzleStore`, detector accuracy test vs puzzle themes (≥ 90%, moved from M5), `PuzzleView` (with the first-move gotcha), MistakeCard deck + SRS, `SessionBuilder`, puzzle rating.
 - [x] **M7c Board feel + look:** drag-and-drop pieces (click-to-move still works) on every interactive board (Retry, puzzles, later trainers); move / capture / check / wrong-move sounds with a mute toggle in Settings; real piece images (Staunty default + cburnett/Merida/California picker, credited in Settings) instead of Unicode glyphs; board color themes; app icon; visual pass on Today, Review and Train (spacing, cards, typography).
 - [x] **M9 Opening trainer (v2):** [M9a ✓ repertoire builder: your games + theory (openings.tsv next moves) + live Stockfish per position; pick/suggest/auto-fill your move in each position (RepertoireChoice); explore any move on the board; habits to fix] [M9b ✓ drill your chosen repertoire lines (opponent replies from your games + theory) with SRS on positions you get wrong, hooks in sessions] repertoire tree, drill mode, book-exit stats, optional explorer with token (skipped for now: needs a Lichess token).
-- [ ] **M10 Endgame trainer (v2):** `endgames.json` (Lucena, Philidor, opposition, KQ v K, KR v K, …), play vs Stockfish, tablebase check.
+- [x] **M10 Endgame trainer (v2):** 12 curated positions in `endgames.json` (basic mates, opposition/key squares/square rule/rook pawn, Lucena, Philidor, Q vs pawn, wrong bishop), checked with Stockfish 19 before bundling; play vs perfect tablebase defence; your moves checked by the tablebase (Stockfish fallback); progress + mastery per position.
 - [ ] **M11 Interface overhaul:** a full design pass over every screen once they all exist (Today, Games, Review, Train, Progress, opening + endgame trainers, Settings): layout, navigation, typography, motion, board framing, empty states, onboarding. ⚠️ **Before starting, Claude asks Usman design questions** (references he likes, what feels off today, density, colors, which screens matter most) and shows mockups before building.
 - [ ] **M12 Extras (v2):** Brilliant, play-it-out vs limited Stockfish, estimated game rating, "Learn" mode for new tactics, JSON backup export/import.
 
@@ -712,6 +714,8 @@ Secrets.xcconfig
 | 2026-12-14 | Suggestion rule: keep your usual move if within 3 Win% of the best; else the best theory move within 3%; else Stockfish's move. 'Fill from my games' applies it to your-turn positions reached 2+ times (BFS, max 80) | Minimal relearning, engine decides quality |
 | 2026-12-14 | Opening drill: each RepertoireChoice is an SRS card (fields default to 'due now'). A drill line auto-plays from the start to a due position, you play your moves, the opponent replies only into positions you've prepared (due first, then theory, then any), up to 8 of your moves | Trains sequences, not isolated positions |
 | 2026-12-14 | Drill grading: fast < 15 s, wrong move shows your move and must be played (failed), correct on a not-due card changes nothing. Nothing due → practice on random lines. Sessions add up to 4 due lines (1 min each) after the mistake warm-up | Chessable-style |
+| 2026-12-16 | Endgame trainer: the opponent plays the tablebase's best defence (first listed move); after each of your moves the tablebase must still give your goal or the move is taken back (counts as a mistake). Stockfish (depth 22) stands in when offline. Win = mate or promoting while winning; draw = hold 12 moves or reach a dead draw; > 60 moves = too slow | Perfect, instant facts (hard rule 1) |
+| 2026-12-16 | Mastered = solved once with 0 mistakes/hints. Endgame-phase focus areas get a 'Key endgame positions' task linking here | Simple progress |
 | 2026-12-14 | Retry state in RetryViewModel (owned by ReviewViewModel); BoardView gains onTap/targets/selected/hint | Keeps ReviewViewModel near 300 lines |
 
 ### 12.4 Status log
@@ -737,3 +741,4 @@ Secrets.xcconfig
 | 2026-12-14 | M9a | Repertoire tree + Openings browser (scores, errors, engine fixes, book exit), Train card, Progress hook, M8 removed from plan, tests | M9b drill + SRS | |
 | 2026-12-14 | M9a rework | Repertoire builder: candidates from games + theory + live Stockfish, suggestions, RepertoireChoice, explore on board, auto-fill, tests | M9b drill + SRS | Auto-fill takes ~0.5–1 s per position |
 | 2026-12-14 | M9b | Opening drills (RepertoirePaths, OpeningDrill VM/View), SRS on repertoire moves, drill buttons in Openings and Train, openings step in sessions, tests | M10 Endgame trainer | |
+| 2026-12-16 | M10 | Endgame trainer: endgames.json (12, Stockfish-checked), TablebaseClient, EndgameViewModel/View/HomeView, EndgameProgress, Train card, plan + Progress hook, tests | M11 Interface overhaul (ask design questions first) | endgames.json needs approval to write (auto mode) |

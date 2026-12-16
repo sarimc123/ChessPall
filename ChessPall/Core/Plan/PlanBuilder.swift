@@ -46,9 +46,14 @@ nonisolated enum PlanBuilder {
             }
             return tasks
         case .phase:
-            return [PlanTask(id: key + ".puzzles", kind: .puzzles,
-                             title: "\(area.theme ?? "phase")-theme puzzles", perWeek: 3, needsTraining: true),
-                    review]
+            var tasks = [PlanTask(id: key + ".puzzles", kind: .puzzles,
+                                  title: "\(area.theme ?? "phase")-theme puzzles", perWeek: 3, needsTraining: true),
+                         review]
+            if area.theme == "endgame" {
+                tasks.insert(PlanTask(id: key + ".endgames", kind: .drill, title: "Key endgame positions",
+                                      perWeek: 2, needsTraining: false), at: 1)
+            }
+            return tasks
         case .time:
             return [review,
                     PlanTask(id: key + ".habit", kind: .habit,

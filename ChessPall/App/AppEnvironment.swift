@@ -11,6 +11,7 @@ final class AppEnvironment {
     let insights: InsightsStore
     let navigator = AppNavigator()
     let puzzles = PuzzleStore()
+    let tablebase = TablebaseClient()
 
     init(container: ModelContainer) {
         analysisQueue = AnalysisQueue(context: container.mainContext, engine: engine)

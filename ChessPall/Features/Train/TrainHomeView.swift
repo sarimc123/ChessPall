@@ -19,6 +19,7 @@ struct TrainHomeView: View {
         case session(SessionViewModel)
         case openings(OpeningsViewModel)
         case openingDrill(OpeningDrillViewModel)
+        case endgames
     }
 
     /// Lichess themes offered in the picker.
@@ -48,6 +49,8 @@ struct TrainHomeView: View {
                     start(.openingDrill(OpeningDrillViewModel(title: "Drill: as \(white ? "White" : "Black")",
                                                               context: context, color: white)))
                 })
+            case .endgames:
+                EndgameHomeView { close() }
             case .openingDrill(let drill):
                 OpeningDrillView(viewModel: drill) { close() }.id(ObjectIdentifier(drill))
             case nil:
@@ -69,6 +72,7 @@ struct TrainHomeView: View {
                 sessionCard
                 deckCard
                 openingsCard
+                endgamesCard
                 if installed { puzzleSection } else { setupCard }
             }
             .padding(24)
@@ -137,6 +141,19 @@ struct TrainHomeView: View {
         .appCard()
     }
 
+    private var endgamesCard: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Endgames").font(.title3.bold())
+                Text("Key positions (Lucena, Philidor, opposition, basic mates) against perfect tablebase defence.")
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button("Open") { handle(.endgames) }
+        }
+        .appCard()
+    }
+
     @ViewBuilder
     private var puzzleSection: some View {
         let rating = attempts.first?.ratingAfter ?? PuzzleRating.start
@@ -190,6 +207,8 @@ struct TrainHomeView: View {
             refreshDeck()
             let cards = MistakeDeck.due(context, tag: tag, limit: 20)
             start(.deck(MistakeDeckViewModel(cards: cards, engine: environment.engine, context: context)))
+        case .endgames:
+            start(.endgames)
         case .openingDrill:
             start(.openingDrill(OpeningDrillViewModel(context: context)))
         case .openings:

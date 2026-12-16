@@ -13,6 +13,7 @@ final class AppNavigator {
         case mistakes(tag: String?)
         case openings
         case openingDrill
+        case endgames
     }
 
     var sidebar: SidebarItem? = .today
