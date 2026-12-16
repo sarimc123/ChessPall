@@ -75,6 +75,29 @@ actor UCIEngine {
         }
     }
 
+    /// One move at limited strength, for playing positions out. UCI_Elo is clamped to Stockfish's
+    /// range (1320…3190). Full strength is restored before anything else uses the engine.
+    func bestMove(fen: String, elo: Int, movetime: Int = 400) async throws -> String? {
+        await acquire(); defer { release() }
+        try await ensureStarted()
+        if currentMultiPV != 1 {
+            send("setoption name MultiPV value 1")
+            currentMultiPV = 1
+        }
+        send("setoption name UCI_LimitStrength value true")
+        send("setoption name UCI_Elo value \(max(1320, min(3190, elo)))")
+        defer { send("setoption name UCI_LimitStrength value false") }
+        try await waitUntilReady()
+        send("position fen \(fen)")
+        send("go movetime \(movetime)")
+        while true {
+            let line = try await nextLine()
+            guard line.hasPrefix("bestmove") else { continue }
+            let move = line.split(separator: " ").dropFirst().first.map(String.init)
+            return move == "(none)" ? nil : move
+        }
+    }
+
     func stop() {
         send("stop")
     }

@@ -3,7 +3,7 @@ import Foundation
 /// Per-game analysis, stored as JSON in GameRecord.analysisData.
 nonisolated struct GameAnalysis: Codable, Sendable {
     /// Bump when labeling logic changes. Older versions are relabeled from stored evals (no engine).
-    static let currentVersion = 5
+    static let currentVersion = 6
 
     var version = GameAnalysis.currentVersion
     var depth: Int

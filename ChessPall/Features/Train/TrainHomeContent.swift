@@ -49,7 +49,10 @@ struct TrainHomeContent: View {
                         if installed { onRequest(.puzzles(theme: nil, title: "Mixed")) }
                     }
                 }
-                if installed { quickPuzzles } else { setupCard }
+                if installed {
+                    LearnCard { onRequest(.learn) }
+                    quickPuzzles
+                } else { setupCard }
             }
             .padding(.horizontal, 40)
             .padding(.vertical, 32)

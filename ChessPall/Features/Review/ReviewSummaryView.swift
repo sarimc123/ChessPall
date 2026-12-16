@@ -58,6 +58,11 @@ struct ReviewSummaryView: View {
             Text(accuracy.map { String(format: "%.1f", $0) } ?? "–")
                 .font(.system(size: 28, weight: .black)).monospacedDigit()
             Text("accuracy").font(.caption2.weight(.bold)).foregroundStyle(AppStyle.tertiaryText)
+            if let rating = (isWhite ? white : black).estimatedRating {
+                Text("≈ \(rating) game rating").font(.caption.weight(.heavy)).foregroundStyle(AppStyle.accent)
+                    .padding(.top, 4)
+                    .help("Rough estimate from average centipawn loss, not an official rating.")
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)

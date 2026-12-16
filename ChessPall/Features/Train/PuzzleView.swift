@@ -15,10 +15,10 @@ struct PuzzleView: View {
                       targets: viewModel.targets,
                       hintSquare: viewModel.hintSquare,
                       onTap: { viewModel.tap($0) })
+                .clipShape(.rect(cornerRadius: 6))
                 .padding(16)
                 .frame(minWidth: 400, minHeight: 400)
-            Divider()
-            panel.frame(width: 290)
+            panel.frame(width: 290).background(AppStyle.cardBackground)
         }
         .task { await viewModel.load() }
         .onDisappear { viewModel.cancel() }
@@ -42,7 +42,7 @@ struct PuzzleView: View {
             } else if let puzzle = viewModel.current {
                 Text("Puzzle \(viewModel.index + 1) of \(viewModel.puzzles.count)")
                     .font(.caption).foregroundStyle(.secondary)
-                Text("\(viewModel.playerIsWhite ? "White" : "Black") to move").font(.title3.bold())
+                Text("\(viewModel.playerIsWhite ? "White" : "Black") to move").font(.title3.weight(.heavy))
                 feedbackRow
                 if viewModel.isPuzzleDone {
                     Text("Puzzle rating \(puzzle.rating) · \(puzzle.themes.filter(Self.isShownTheme).joined(separator: ", "))")
@@ -105,11 +105,11 @@ struct PuzzleView: View {
         let solved = viewModel.results.filter { $0 }.count
         let change = viewModel.rating - viewModel.startRating
         return VStack(alignment: .leading, spacing: 10) {
-            Text("Done").font(.title2.bold())
+            Text("Done").font(.title2.weight(.black))
             Text("\(solved) of \(viewModel.results.count) solved first try")
             Text(String(format: "Rating %.0f (%+.0f)", viewModel.rating, change))
                 .foregroundStyle(change >= 0 ? .green : .red)
-            Button("Finish") { onDone() }.buttonStyle(.borderedProminent)
+            Button("Finish") { onDone() }.appPrimaryButton()
         }
     }
 

@@ -7,6 +7,8 @@ struct ReviewView: View {
     @State private var viewModel = ReviewViewModel()
     @State private var analysisTask: Task<Void, Never>?
     @State private var tab: PanelTab = .moves
+    @State private var playOut: PlayOutViewModel?
+    @AppStorage("playout.elo") private var playOutElo = 1600
 
     private enum PanelTab: String, CaseIterable, Identifiable {
         case moves = "Moves"
@@ -51,6 +53,9 @@ struct ReviewView: View {
             if status == "done", viewModel.analysis == nil { viewModel.reloadAnalysis(from: record) }
         }
         .onDisappear { analysisTask?.cancel() }
+        .sheet(item: $playOut) { model in
+            PlayOutView(viewModel: model) { playOut = nil }
+        }
     }
 
     /// Opened from Today / Progress: jump to the requested move.
@@ -58,6 +63,12 @@ struct ReviewView: View {
         guard let jump = environment.navigator.pendingJump, jump.gameID == record.id else { return }
         viewModel.go(to: jump.ply)
         environment.navigator.pendingJump = nil
+    }
+
+    /// Opens the play-out sheet from the position on the board. Default strength ≈ your rating.
+    private func startPlayOut() {
+        if playOutElo == 1600, let mine = record.myRating { playOutElo = max(1320, min(2800, mine / 100 * 100)) }
+        playOut = PlayOutViewModel(start: viewModel.position, engine: environment.engine, elo: playOutElo)
     }
 
     private func startAnalysis() {
@@ -173,7 +184,8 @@ struct ReviewView: View {
                     } else if viewModel.line != nil {
                         lineSection
                     } else {
-                        ReviewCoachPanel(viewModel: viewModel, record: record) { startAnalysis() }
+                        ReviewCoachPanel(viewModel: viewModel, record: record, onAnalyze: { startAnalysis() },
+                                         onPlayOut: { startPlayOut() })
                     }
                     MoveListView(game: game, currentPly: viewModel.ply,
                                  classes: viewModel.analysis?.plies.map(\.classification)) { viewModel.go(to: $0) }

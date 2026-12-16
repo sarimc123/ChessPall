@@ -13,10 +13,10 @@ struct EndgameView: View {
                       arrows: viewModel.hintArrow.map { [BoardArrow(from: $0.from, to: $0.to, color: MoveClass.best.color)] } ?? [],
                       selectedSquare: viewModel.selected, targets: viewModel.targets,
                       onTap: { viewModel.tap($0) })
+                .clipShape(.rect(cornerRadius: 6))
                 .padding(16)
                 .frame(minWidth: 400, minHeight: 400)
-            Divider()
-            panel.frame(width: 310)
+            panel.frame(width: 310).background(AppStyle.cardBackground)
         }
         .task { viewModel.start() }
         .onDisappear { viewModel.cancel() }
@@ -32,7 +32,7 @@ struct EndgameView: View {
                         .keyboardShortcut(.cancelAction)
                     Text(endgame.category).font(.caption).foregroundStyle(.secondary)
                 }
-                Text(endgame.title).font(.title2.bold())
+                Text(endgame.title).font(.title2.weight(.black))
                 Label(goalText, systemImage: endgame.goal == .win ? "flag.checkered" : "shield.lefthalf.filled")
                     .font(.headline)
                 Text(endgame.idea).font(.callout).fixedSize(horizontal: false, vertical: true)

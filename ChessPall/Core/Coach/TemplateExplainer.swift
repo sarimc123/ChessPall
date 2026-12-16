@@ -15,7 +15,9 @@ nonisolated enum TemplateExplainer {
             sentences = ["\(move) was the only legal move."]
         case .best:
             sentences = [f.mateFor.map { "\(move) is best. Mate in \($0) is on the board." } ?? "\(move) is the best move."]
-        case .brilliant, .great:
+        case .brilliant:
+            sentences = ["\(move) is brilliant: it gives up material, and Stockfish says it works."]
+        case .great:
             sentences = ["\(move) is the only good move here."]
             if let gap = f.onlyMoveGap, gap >= 1 {
                 sentences.append("Anything else gives up about \(Int(gap.rounded()))% winning chances.")

@@ -29,35 +29,38 @@ struct SessionView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 8) {
-            Text("Today's session").font(.headline)
+        HStack(spacing: 10) {
+            Text("Today's session").font(.headline.weight(.heavy))
             ForEach(Array(viewModel.steps.enumerated()), id: \.offset) { index, step in
-                let state = index < viewModel.stepIndex ? "checkmark.circle.fill"
-                    : index == viewModel.stepIndex ? "circle.inset.filled" : "circle"
-                Label(step.title, systemImage: state)
-                    .font(.caption)
-                    .foregroundStyle(index == viewModel.stepIndex ? .primary : .secondary)
+                let done = index < viewModel.stepIndex, current = index == viewModel.stepIndex
+                Label(step.title, systemImage: done ? "checkmark.circle.fill" : current ? "circle.inset.filled" : "circle")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(done ? AppStyle.accent : current ? .white : AppStyle.tertiaryText)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(current ? AppStyle.raised : .clear, in: .capsule)
             }
             Spacer()
-            Button("Pause") { onExit() }   // the Train tab pauses (saves time + step)
+            Button("Pause") { onExit() }.appSecondaryButton()   // the Train tab pauses (saves time + step)
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 16)
         .padding(.vertical, 10)
+        .background(AppStyle.cardBackground)
     }
 
     private func reviewStep(_ jump: GameJump, _ title: String) -> some View {
         VStack(spacing: 14) {
             Text("Last step").font(.caption.bold()).foregroundStyle(.secondary)
-            Text(title).font(.title.bold())
+            Text(title).font(.title.weight(.black))
             Text("Go to move \((jump.ply + 1) / 2), find what went wrong, and try R to retry it.")
                 .foregroundStyle(.secondary)
             Button("Open the game") {
                 viewModel.finishStep()
                 onOpenGame(jump)
             }
-            .buttonStyle(.borderedProminent)
+            .appPrimaryButton()
             .controlSize(.large)
-            Button("Skip") { viewModel.finishStep() }
+            Button("Skip") { viewModel.finishStep() }.appSecondaryButton()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -65,10 +68,10 @@ struct SessionView: View {
     private var doneView: some View {
         VStack(spacing: 12) {
             Image(systemName: "checkmark.seal.fill").font(.system(size: 48)).foregroundStyle(MoveClass.best.color)
-            Text("Session done").font(.title.bold())
+            Text("Session done").font(.title.weight(.black))
             Text("\(Int((viewModel.log.seconds / 60).rounded())) minutes today. See you tomorrow.")
                 .foregroundStyle(.secondary)
-            Button("Back to Train") { onExit() }.buttonStyle(.borderedProminent)
+            Button("Back to Train") { onExit() }.appPrimaryButton()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

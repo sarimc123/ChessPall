@@ -19,6 +19,7 @@ struct TrainHomeView: View {
         case openings(OpeningsViewModel)
         case openingDrill(OpeningDrillViewModel)
         case endgames
+        case learn
     }
 
     var body: some View {
@@ -42,6 +43,8 @@ struct TrainHomeView: View {
                 EndgameHomeView { close() }
             case .openingDrill(let drill):
                 OpeningDrillView(viewModel: drill) { close() }.id(ObjectIdentifier(drill))
+            case .learn:
+                LearnHomeView { close() }
             case nil:
                 home
             }
@@ -75,6 +78,8 @@ struct TrainHomeView: View {
             start(.deck(MistakeDeckViewModel(cards: cards, engine: environment.engine, context: context)))
         case .endgames:
             start(.endgames)
+        case .learn:
+            start(.learn)
         case .openingDrill:
             start(.openingDrill(OpeningDrillViewModel(context: context)))
         case .openings:

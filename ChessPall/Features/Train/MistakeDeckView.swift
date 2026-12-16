@@ -18,13 +18,13 @@ struct MistakeDeckView: View {
                           targets: retry.targets,
                           hintSquare: retry.hintSquare,
                           onTap: { retry.tap($0) })
+                    .clipShape(.rect(cornerRadius: 6))
                     .padding(16)
                     .frame(minWidth: 400, minHeight: 400)
             } else {
                 Spacer()
             }
-            Divider()
-            panel.frame(width: 300)
+            panel.frame(width: 300).background(AppStyle.cardBackground)
         }
         .onDisappear { viewModel.cancel() }
     }
@@ -54,7 +54,7 @@ struct MistakeDeckView: View {
                 HStack {
                     Spacer()
                     Button(retry.isFinished ? "Next card" : "Skip") { viewModel.next() }
-                        .buttonStyle(.borderedProminent)
+                        .appPrimaryButton()
                         .keyboardShortcut(.defaultAction)
                 }
                 .padding(12)
@@ -67,13 +67,13 @@ struct MistakeDeckView: View {
         let fast = viewModel.grades.filter { $0 == .fast }.count
         let failed = viewModel.grades.filter { $0 == .failed }.count
         return VStack(alignment: .leading, spacing: 10) {
-            Text(viewModel.cards.isEmpty ? "Nothing due" : "Deck done").font(.title2.bold())
+            Text(viewModel.cards.isEmpty ? "Nothing due" : "Deck done").font(.title2.weight(.black))
             if !viewModel.cards.isEmpty {
                 Text("\(fast) quick · \(viewModel.grades.count - fast - failed) slow · \(failed) missed")
                 Text("Missed cards come back tomorrow; the rest move further out.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            Button("Continue") { onDone() }.buttonStyle(.borderedProminent)
+            Button("Continue") { onDone() }.appPrimaryButton()
         }
     }
 }

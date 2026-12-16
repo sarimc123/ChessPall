@@ -41,6 +41,7 @@ struct SettingsView: View {
                 Text("Chess.com asks apps to include a contact email in their requests. It's only sent to Chess.com.")
             }
             AppearanceSettingsView()
+            BackupSettingsView()
             Section {
                 Toggle("Include bullet games", isOn: $includeBullet)
             } header: {

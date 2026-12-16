@@ -6,6 +6,7 @@ nonisolated struct PlayerSummary: Sendable {
     var counts: [MoveClass: Int] = [:]
     var phaseAccuracy: [GamePhase: Double] = [:]
     var time: TimeStats?
+    var estimatedRating: Int?       // PerformanceEstimate, rough
 }
 
 nonisolated enum GameSummary {
@@ -27,6 +28,7 @@ nonisolated enum GameSummary {
                 .map(\.element.accuracy)
             if let value = Accuracy.game(accuracies) { summary.phaseAccuracy[phase] = value }
         }
+        summary.estimatedRating = PerformanceEstimate.estimate(analysis, white: white)
         summary.time = clock.map { ClockAnalyzer.stats($0, plies: analysis.plies, white: white) }
         return summary
     }

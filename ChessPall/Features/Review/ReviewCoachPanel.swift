@@ -5,6 +5,7 @@ struct ReviewCoachPanel: View {
     let viewModel: ReviewViewModel
     let record: GameRecord
     let onAnalyze: () -> Void
+    var onPlayOut: (() -> Void)? = nil
 
     @Environment(AppEnvironment.self) private var environment
 
@@ -59,6 +60,10 @@ struct ReviewCoachPanel: View {
                     .controlSize(.small)
             }
             Button("Show line") { viewModel.toggleLine() }.appSecondaryButton()
+            if let onPlayOut {
+                Button("Play from here") { onPlayOut() }.appSecondaryButton()
+                    .help("Play this position out against Stockfish")
+            }
             Button("Previous", systemImage: "chevron.up") { viewModel.previousKeyMoment() }
                 .labelStyle(.iconOnly)
                 .appSecondaryButton()

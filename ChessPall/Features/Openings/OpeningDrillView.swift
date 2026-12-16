@@ -14,10 +14,10 @@ struct OpeningDrillView: View {
                       } ?? [],
                       selectedSquare: viewModel.selected, targets: viewModel.targets,
                       onTap: { viewModel.tap($0) })
+                .clipShape(.rect(cornerRadius: 6))
                 .padding(16)
                 .frame(minWidth: 400, minHeight: 400)
-            Divider()
-            panel.frame(width: 300)
+            panel.frame(width: 300).background(AppStyle.cardBackground)
         }
         .task { await viewModel.load() }
         .onDisappear { viewModel.cancel() }
@@ -78,7 +78,7 @@ struct OpeningDrillView: View {
         let fast = viewModel.grades.filter { $0 == .fast }.count
         let failed = viewModel.grades.filter { $0 == .failed }.count
         return VStack(alignment: .leading, spacing: 10) {
-            Text("Drill done").font(.title2.bold())
+            Text("Drill done").font(.title2.weight(.black))
             Text("\(viewModel.grades.count) moves · \(fast) instant · \(failed) missed")
             Text("Missed moves come back tomorrow.").font(.caption).foregroundStyle(.secondary)
             Button("Done") { onDone() }.appPrimaryButton()

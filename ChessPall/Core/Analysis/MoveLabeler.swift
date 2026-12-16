@@ -2,7 +2,7 @@ import Foundation
 import ChessKit
 
 /// Final move labels from stored evals + game context (no engine needed).
-/// Order: Book → Forced/EP table (MoveClassifier) → Great → Miss.
+/// Order: Book → Forced/EP table (MoveClassifier) → Brilliant → Great → Miss.
 nonisolated enum MoveLabeler {
 
     static func relabel(_ analysis: GameAnalysis, game: LoadedGame,
@@ -26,7 +26,10 @@ nonisolated enum MoveLabeler {
                     playedUCI: ply.playedUCI, bestUCI: ply.bestUCI,
                     winBefore: ply.winBefore, winAfter: ply.winAfter,
                     legalMoveCount: legalMoveCount(in: game.positions[i]))
-                if label == .best, isGreat(ply, move: game.moves[i], previous: i > 0 ? game.moves[i - 1] : nil) {
+                if BrilliantDetector.isBrilliant(label: label, winBefore: ply.winBefore, winAfter: ply.winAfter,
+                                                 move: game.moves[i], before: game.positions[i], after: after) {
+                    label = .brilliant
+                } else if label == .best, isGreat(ply, move: game.moves[i], previous: i > 0 ? game.moves[i - 1] : nil) {
                     label = .great
                 } else if label.isError, i > 0, isMiss(ply, previous: result.plies[i - 1]) {
                     label = .miss

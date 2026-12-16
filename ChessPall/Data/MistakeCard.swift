@@ -45,6 +45,30 @@ final class MistakeCard {
         self.lapses = start.lapses
     }
 
+    /// Restore from a backup (BackupService).
+    init(key: String, gameID: String, ply: Int, fen: String, playedUCI: String, playedSAN: String,
+         bestUCI: String, bestSAN: String, winBest: Double, moverIsWhite: Bool, label: String,
+         motifs: [String], created: Date, due: Date, intervalDays: Int, ease: Double, reps: Int, lapses: Int) {
+        self.key = key
+        self.gameID = gameID
+        self.ply = ply
+        self.fen = fen
+        self.playedUCI = playedUCI
+        self.playedSAN = playedSAN
+        self.bestUCI = bestUCI
+        self.bestSAN = bestSAN
+        self.winBest = winBest
+        self.moverIsWhite = moverIsWhite
+        self.label = label
+        self.motifs = motifs
+        self.created = created
+        self.due = due
+        self.intervalDays = intervalDays
+        self.ease = ease
+        self.reps = reps
+        self.lapses = lapses
+    }
+
     var srs: SRSState {
         get { SRSState(intervalDays: intervalDays, ease: ease, reps: reps, lapses: lapses) }
         set {

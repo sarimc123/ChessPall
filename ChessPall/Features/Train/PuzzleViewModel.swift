@@ -21,6 +21,7 @@ final class PuzzleViewModel {
     let title: String
     private let theme: String?
     private let count: Int
+    private let ratingOffset: Int
     private let store: PuzzleStore
     private let context: ModelContext
 
@@ -46,8 +47,10 @@ final class PuzzleViewModel {
     private var startedAt = Date()
     private var task: Task<Void, Never>?
 
-    init(title: String, theme: String?, count: Int = 10, store: PuzzleStore, context: ModelContext) {
+    init(title: String, theme: String?, count: Int = 10, ratingOffset: Int = 0,
+         store: PuzzleStore, context: ModelContext) {
         self.title = title
+        self.ratingOffset = ratingOffset
         self.theme = theme
         self.count = count
         self.store = store
@@ -76,7 +79,7 @@ final class PuzzleViewModel {
         startRating = rating
         let seen = Set(((try? context.fetch(FetchDescriptor<PuzzleAttempt>())) ?? []).map(\.puzzleID))
         do {
-            puzzles = try await store.puzzles(theme: theme, around: Int(rating), excluding: seen, count: count)
+            puzzles = try await store.puzzles(theme: theme, around: max(400, Int(rating) + ratingOffset), excluding: seen, count: count)
             guard !puzzles.isEmpty else {
                 feedback = .error("No puzzles found for this theme.")
                 return

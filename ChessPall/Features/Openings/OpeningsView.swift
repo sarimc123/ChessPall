@@ -14,9 +14,9 @@ struct OpeningsView: View {
                       isFlipped: !viewModel.asWhite, arrows: arrows,
                       selectedSquare: viewModel.selected, targets: viewModel.targets,
                       onTap: { viewModel.tap($0) })
+                .clipShape(.rect(cornerRadius: 6))
                 .padding(16)
                 .frame(minWidth: 400, minHeight: 400)
-            Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack {
@@ -26,7 +26,7 @@ struct OpeningsView: View {
                         }
                         .labelStyle(.iconOnly)
                         .keyboardShortcut(.cancelAction)
-                        Text("Openings").font(.title3.bold())
+                        Text("Openings").font(.title3.weight(.heavy))
                         Spacer()
                         Picker("Color", selection: $model.asWhite) {
                             Text("As White").tag(true)
@@ -44,7 +44,7 @@ struct OpeningsView: View {
                 }
                 .padding(14)
             }
-            .frame(width: 390)
+            .frame(width: 390).background(AppStyle.cardBackground)
         }
         .task { await viewModel.load() }
         .onDisappear { viewModel.cancel() }

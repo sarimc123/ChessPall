@@ -1,5 +1,5 @@
 # ChessPall — Plan & Project Context
-_Last updated: 2026-12-14 · Status: M11 done (interface overhaul); next M12 (extras)_
+_Last updated: 2026-12-16 · Status: M12 done (extras); next: detector accuracy tuning from test output_
 
 ---
 
@@ -78,7 +78,7 @@ Give full contents for new files and minimal diffs for edits. Flag anything that
 | ➕ **"Play it out" vs Stockfish** from a key moment (v2) | Practice converting or defending real positions from your games. |
 | ➕ **Conversion stat** (winning positions not won) | A common, fixable weakness. |
 | 🔁 Free-form "AI coach chat" → **grounded template text** | An LLM would make up chess. Templates fed by Stockfish + code facts can't. |
-| ⏳ Brilliant moves, estimated game rating → v2 | Fun, but little training value and hard to tune. |
+| ✅ Brilliant moves, estimated game rating (M12) | Brilliant = SEE sacrifice + Stockfish best; rating is a rough ACPL curve, labelled as an estimate. |
 | ⏳ Opening trainer, endgame trainer → after the core loop works | Bigger builds. The core loop delivers value first. |
 | ❌ Cloud sync / accounts | Single-user local app. Use backup export instead. |
 
@@ -106,7 +106,7 @@ Priority: **MVP** = first usable app · **v1** = full core loop · **v2** = extr
 | Accuracy per player | MVP |
 | Move labels: Best, Excellent, Good, Inaccuracy, Mistake, Blunder, Book, Forced | MVP |
 | Move labels: Great, Miss | v1 |
-| Move label: Brilliant | v2 |
+| Move label: Brilliant | M12 |
 | Label counts per player (like the review summary table) | MVP |
 | Best-move arrow + "Show best" + "Show moves" (step through best line) | MVP |
 | Key moments list (biggest swings), ↑/↓ to jump | MVP |
@@ -133,7 +133,7 @@ Priority: **MVP** = first usable app · **v1** = full core loop · **v2** = extr
 | My Mistakes deck (SRS, from your games) | v1 |
 | Theme puzzles (Lichess DB, filtered by motif + rating) | v1 |
 | Puzzle rating (simple Elo/Glicko-lite) | v1 |
-| New tactics: "Learn" mode for motifs you rarely see (short explanation + easy puzzles, then ramp up) | v2 |
+| New tactics: "Learn" mode for motifs you rarely see (short explanation + easy puzzles, then ramp up) | M12 |
 | Opening trainer: your repertoire tree from your games, drill your lines, SRS on deviations | v2 |
 | Endgame trainer: curated key positions, play vs Stockfish, checked against the tablebase | v2 |
 | Play it out vs Stockfish from any position (limited strength option) | v2 |
@@ -172,14 +172,15 @@ CChessPall                         ← git repo root
 │  ├─ Features/
 │  │  ├─ Today/        TodayView, TodayFocusCard, TodayGamesCard (read InsightsStore)
 │  │  ├─ Games/        GamesListView, GamesListViewModel, ImportSheet (paste PGN in M1; usernames in M2)
-│  │  ├─ Review/       ReviewView, ReviewViewModel, MoveListView, EvalGraphView,
+│  │  ├─ Review/       ReviewView, ReviewViewModel (+Players, +Coach), ReviewCoachPanel, PlayOutView/ViewModel, MoveListView, EvalGraphView,
 │  │  │                KeyMomentsView, ClockGraphView, ReviewSummaryView
 │  │  ├─ Endgames/     EndgameHomeView, EndgameView, EndgameViewModel (opened from Train)
+│  │  ├─ Learn/        LearnHomeView, LessonView, LearnCard (opened from Train)
 │  │  ├─ Openings/     OpeningsView, OpeningsViewModel, OpeningDrillView, OpeningDrillViewModel (opened from Train)
 │  │  ├─ Train/        TrainHomeView, PuzzleView, PuzzleViewModel, SessionView, SessionViewModel, MistakeDeckView, MistakeDeckViewModel,
 │  │  │                MistakeDeckView, OpeningTrainerView (v2), EndgameTrainerView (v2)
 │  │  ├─ Progress/     ProgressPageView, PlanFocusCard, WeaknessChartView
-│  │  └─ Settings/     SettingsView (usernames, Lichess token, engine depth/threads)
+│  │  └─ Settings/     SettingsView, AppearanceSettingsView, BackupSettingsView (+BackupDocument)
 │  ├─ UI/                            ← reusable components; Appearance.swift (PieceSet, AppStyle palette, Color(hex:), appCard/appPrimaryButton/appSecondaryButton/appPage/appStyleRoot, Chunky/RaisedButtonStyle), Components.swift (ActivityRings, RingLegendRow, StatTile, IconTile, BarView, ChipButtonStyle, ScreenTitle, FlowLayout), PlayerBar, CoachBubble, TrendBadge
 │  │  ├─ Board/        BoardView, PieceView, PieceLayer, ArrowOverlay, SquareHighlights, BoardTheme
 │  │  ├─ EvalBar.swift
@@ -189,16 +190,16 @@ CChessPall                         ← git repo root
 │  │  ├─ Chess/        PGNLoader, LoadedGame, LineBuilder, ClockParser, Material, AttackMap, SEE, PositionHash
 │  │  ├─ Engine/       UCIEngine (actor), UCIParser, EngineScore, EngineLine
 │  │  ├─ Analysis/     GameAnalyzer, WinProbability, Accuracy, MoveClassifier,
-│  │  │                PhaseDetector, ClockAnalyzer, KeyMoments, BookDetector, MoveClass, MoveLabeler, GameSummary
+│  │  │                PhaseDetector, ClockAnalyzer, KeyMoments, BookDetector, MoveClass, MoveLabeler, BrilliantDetector, PerformanceEstimate, GameSummary
 │  │  ├─ Tactics/      Motif (enum), MotifDetector (protocol), HangingPieceDetector,
 │  │  │                ForkDetector, PinDetector, SkewerDetector, DiscoveredAttackDetector,
 │  │  │                MateDetector, BackRankDetector, TacticTagger
 │  │  ├─ Coach/        MoveFacts, TemplateExplainer
 │  │  ├─ Endgames/     Endgame (+EndgameOutcome)
-│  │  ├─ Training/     Puzzle (+PuzzleChecker), PuzzleRating
+│  │  ├─ Training/     Puzzle (+PuzzleChecker), PuzzleRating, Lesson
 │  │  ├─ Openings/     Repertoire (+RepertoireGame/Node/Move/Problem), OpeningAdvisor (+OpeningCandidate), RepertoirePaths
 │  │  └─ Plan/         GameInput (+GameJump), GameDigest, FocusArea, WeaknessProfile, PlanBuilder, SessionBuilder (+SessionStep), SpacedRepetition (+SRSState)
-│  ├─ Services/                       (TablebaseClient.swift ← tablebase.lichess.ovh, cached)
+│  ├─ Services/                       (TablebaseClient.swift ← tablebase.lichess.ovh, cached; Backup/ BackupFile + BackupService)
 │  │  ├─ ChessComClient.swift
 │  │  ├─ LichessClient.swift
 │  │  ├─ TablebaseClient.swift
@@ -578,7 +579,7 @@ Each milestone ends with something you can run.
 - [x] **M9 Opening trainer (v2):** [M9a ✓ repertoire builder: your games + theory (openings.tsv next moves) + live Stockfish per position; pick/suggest/auto-fill your move in each position (RepertoireChoice); explore any move on the board; habits to fix] [M9b ✓ drill your chosen repertoire lines (opponent replies from your games + theory) with SRS on positions you get wrong, hooks in sessions] repertoire tree, drill mode, book-exit stats, optional explorer with token (skipped for now: needs a Lichess token).
 - [x] **M10 Endgame trainer (v2):** 12 curated positions in `endgames.json` (basic mates, opposition/key squares/square rule/rook pawn, Lucena, Philidor, Q vs pawn, wrong bishop), checked with Stockfish 19 before bundling; play vs perfect tablebase defence; your moves checked by the tablebase (Stockfish fallback); progress + mastery per position.
 - [x] **M11 Interface overhaul:** ✓ built 2026-12-16 from the approved mockups (claude.ai design canvas 'ChessPall redesign mockups'): palette + components, logo sidebar, Today, Train, Progress, Game review. a full design pass over every screen once they all exist (Today, Games, Review, Train, Progress, opening + endgame trainers, Settings): layout, navigation, typography, motion, board framing, empty states, onboarding. ⚠️ **Before starting, Claude asks Usman design questions** (references he likes, what feels off today, density, colors, which screens matter most) and shows mockups before building.
-- [ ] **M12 Extras (v2):** Brilliant, play-it-out vs limited Stockfish, estimated game rating, "Learn" mode for new tactics, JSON backup export/import.
+- [x] **M12 Extras:** Brilliant, play-it-out vs limited Stockfish, estimated game rating, "Learn" mode for new tactics, JSON backup export/import, trainer screens in the M11 look.
 
 ---
 
@@ -598,7 +599,7 @@ Each milestone ends with something you can run.
 
 ### 11.2 Git / GitHub
 - Make the repo **private** on GitHub and commit after each working step. Tag milestones (`v0.1-M1`, …).
-- GitHub is for **code**. Your games and progress live in `~/Library/Application Support/CheChessPallFor backups, use the JSON export (M12) or Time Machine.
+- GitHub is for **code**. Your games and progress live in `~/Library/Application Support/ChessPall/`. For backups, use Settings → Backup (JSON) or Time Machine.
 - `.gitignore`:
 ```
 # Xcode
@@ -641,7 +642,7 @@ Secrets.xcconfig
 - [x] Default analysis depth/time: depth 18 + movetime 250 ms, MultiPV 2
 - [x] Which time classes count toward the weakness profile: all except bullet by default (Settings toggle)
 - [x] Puzzle DB filter thresholds: Popularity ≥ 85, NbPlays ≥ 500, RatingDeviation ≤ 90 (constants at the top of the script)
-- [ ] Include play-vs-bot (v2) or not
+- [x] Play-vs-bot: only as "Play from here" from a review position (M12), no full games
 
 ### 12.3 Decisions made
 | Date | Decision | Why |
@@ -724,6 +725,11 @@ Secrets.xcconfig
 | 2026-12-16 | Today rings = today's session parts (red mistakes, gold opening lines, green puzzles; done = finished steps, puzzles = attempts today). Progress rings = this week vs goals: minutes (session length × 7), 7 sessions, 50 puzzles. No fake checkboxes: plan tasks show frequency + an action button | Every number is real |
 | 2026-12-16 | Train home split out as TrainHomeContent (tiles: mistakes, openings, endgames, puzzles + quick theme chips); TrainRequest.puzzles theme is optional (nil = mixed). Review: player bars with clocks at the current move, coach as avatar + white bubble, actions as buttons (ReviewCoachPanel) | Keeps files < 300 lines |
 | 2026-12-14 | Retry state in RetryViewModel (owned by ReviewViewModel); BoardView gains onTap/targets/selected/hint | Keeps ReviewViewModel near 300 lines |
+| 2026-12-16 | Brilliant (BrilliantDetector): Best/Excellent, newly leaves ≥2 pawns en prise by SEE (net of what it captured and what was already hanging), Win% before < 90 and after ≥ 50; GameAnalysis v6 | Stockfish + SEE decide; no guessing |
+| 2026-12-16 | Estimated game rating = 3100·e^(−0.01·ACPL), clamped 400–3000, rounded to 25, needs ≥8 counted moves | Rough, shown with "≈" and a tooltip |
+| 2026-12-16 | Play from here: UCI_LimitStrength + UCI_Elo (1320–2800 slider, default ≈ your rating), 400 ms/move, full strength restored after each move | Analysis never runs weakened |
+| 2026-12-16 | Learn mode: 14 tactic lessons (own words) → 5 easy puzzles (rating −400) → 5 at your level; least-practised theme first | Lichess theme keys as lesson ids |
+| 2026-12-16 | Backup = one JSON file (format v1); import merges by unique keys, never deletes, fills missing game analysis | Safe to import twice |
 
 ### 12.4 Status log
 | Date | Milestone | Done | Next | Notes |
@@ -752,3 +758,4 @@ Secrets.xcconfig
 | 2026-12-16 | M11 | Interface overhaul: design components, logo sidebar, Today (session rings, stats, focus, new games), Train (banner, tiles, chips), Progress (week rings, accuracy, plan cards, costs, phases, openings), Review (player bars + clocks, coach bubble, action buttons, accuracy tiles) | M12 Extras | Trainer screens (puzzle, deck, openings, endgames) keep their layout with the new palette |
 | 2026-12-16 | M11 fixes | Sidebar = SidebarView: colored icon tile per screen (Today gold, Games blue, Train green, Progress coral, Settings gray; solid when selected), raised highlight, hover, status card, ⌘1–⌘5; 'What costs you the most' = plain rows (name · bar · value) instead of Swift Charts, whose labels overlapped | | |
 | 2026-12-16 | M11 polish | Games column = GameListColumn (grouped by day with W/L/D tally, compact rows: result tile, opponent + rating, time-control icon + opening, your accuracy colored); move list badges only for brilliant/great/errors, current move as raised pill, striped rows; Summary tab as cards (accuracy tiles, zero rows hidden, better phase in green, errors in coral); Moves/Summary switch as chips | Fit the M11 look |
+| 2026-12-16 | M12 | Brilliant label + estimated game rating (Summary), Play from here vs limited Stockfish (sheet), Learn mode (lessons + staged puzzles, Train card), JSON backup export/import (Settings), trainer screens restyled (card panels, rounded boards, chunky buttons), README rewritten, ReviewViewModel split (+Coach) | Detector tuning | Needs the [DetectorAccuracy] lines from ⌘U |

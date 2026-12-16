@@ -27,7 +27,7 @@ struct EndgameHomeView: View {
                     Button("Back to Train", systemImage: "chevron.left") { onDone() }
                         .labelStyle(.iconOnly)
                         .keyboardShortcut(.cancelAction)
-                    Text("Endgames").font(.title.bold())
+                    Text("Endgames").font(.title.weight(.black))
                     Spacer()
                     Text("\(progress.filter(\.isMastered).count) of \(endgames.count) mastered")
                         .foregroundStyle(.secondary)
@@ -39,7 +39,7 @@ struct EndgameHomeView: View {
                 }
                 ForEach(categories, id: \.self) { category in
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(category).font(.title3.bold())
+                        Text(category).font(.title3.weight(.heavy))
                         ForEach(endgames.filter { $0.category == category }) { endgame in
                             Button { open(endgame) } label: { row(endgame) }
                                 .buttonStyle(.plain)
