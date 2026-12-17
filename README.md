@@ -25,21 +25,30 @@ Everything runs on your Mac. No account, no cloud, no subscription.
 
 ## Download (easiest)
 
-1. Download **[ChessPall.zip](https://github.com/sarimc123/ChessPall/releases/latest/download/ChessPall.zip)** (Mac with Apple silicon, macOS 26 or later).
+Needs a Mac with Apple silicon (M1 or newer) and macOS 26 or later.
+
+### Option A: one Terminal command (fastest, no security prompts)
+
+Open **Terminal** (⌘ Space, type `Terminal`, press Return), paste this and press Return:
+
+```
+curl -fL -o /tmp/ChessPall.zip https://github.com/sarimc123/ChessPall/releases/latest/download/ChessPall.zip && rm -rf /Applications/ChessPall.app && ditto -x -k /tmp/ChessPall.zip /Applications && xattr -dr com.apple.quarantine /Applications/ChessPall.app && open /Applications/ChessPall.app
+```
+
+It downloads ChessPall, puts it in Applications and opens it. Run the same command again any time to update.
+
+### Option B: download it yourself
+
+1. Download **[ChessPall.zip](https://github.com/sarimc123/ChessPall/releases/latest/download/ChessPall.zip)**.
 2. Open the zip and drag **ChessPall** into your **Applications** folder.
 3. Open ChessPall. The first time, macOS says it can't check the app because it isn't from the App Store. Click **Done**, then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. You only do this once.
-4. In **Settings**, enter your Chess.com and/or Lichess username. Your games download and get analyzed automatically.
-5. In **Train**, click **Download puzzles** (one time).
+
+### Then, in the app
+
+1. **Settings:** enter your Chess.com and/or Lichess username. Your games download and get analyzed automatically.
+2. **Train:** click **Download puzzles** (one time).
 
 Stockfish is built in, so there's nothing else to install.
-
-<details>
-<summary>Prefer Terminal for step 3?</summary>
-
-```
-xattr -dr com.apple.quarantine /Applications/ChessPall.app && open /Applications/ChessPall.app
-```
-</details>
 
 ## Build from source
 
@@ -78,7 +87,7 @@ Your games and progress are kept.
 | `Xcode is missing` | Install Xcode from the App Store, open it once, then run the install again. |
 | `xcode-select: error` or license prompt | Run `sudo xcodebuild -license accept`, then try again. |
 | `brew: command not found` after installing Homebrew | Run the two "Next steps" lines Homebrew printed, or close and reopen Terminal. |
-| "ChessPall can't be opened" | System Settings → Privacy & Security → **Open Anyway** (see Download step 3). |
+| "ChessPall can't be opened" | Use the Option A command, or System Settings → Privacy & Security → **Open Anyway**. |
 | Puzzle download fails | Try again later, or build them: `cd ~/ChessPall && python3 Scripts/build_puzzle_db.py` |
 | Games are not analyzed (source build) | Check Stockfish is installed: `brew install stockfish` |
 
