@@ -44,13 +44,21 @@ struct MistakeDeckView: View {
             if viewModel.isFinished {
                 summary.padding(12)
             } else if let card = viewModel.current, let retry = viewModel.retry {
-                HStack(spacing: 6) {
+                HStack(alignment: .top, spacing: 8) {
                     ClassificationBadge(moveClass: card.moveClass, size: 16)
-                    Text("In your game you played \(card.playedSAN) (\(card.moveClass.title.lowercased())).")
-                        .font(.callout)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("In your game you played \(card.playedSAN) (\(card.moveClass.title.lowercased())).")
+                            .font(.callout)
+                        if let source = viewModel.explanation?.source {
+                            Text(source).font(.caption).foregroundStyle(AppStyle.tertiaryText)
+                        }
+                    }
                 }
                 .padding(12)
                 RetryPanelView(retry: retry) { onDone() }
+                if retry.isFinished, let why = viewModel.explanation {
+                    whyCard(why)
+                }
                 HStack {
                     Spacer()
                     Button(retry.isFinished ? "Next card" : "Skip") { viewModel.next() }
@@ -61,6 +69,27 @@ struct MistakeDeckView: View {
             }
             Spacer()
         }
+    }
+
+    /// Shown after solving or revealing, so it doesn't give the answer away.
+    private func whyCard(_ why: MistakeExplainer.Explanation) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Why", systemImage: "lightbulb.fill")
+                .font(.subheadline.weight(.heavy))
+                .foregroundStyle(AppStyle.gold)
+            Text(why.text)
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+            if !why.bestLine.isEmpty {
+                Text("Best line: \(why.bestLine.joined(separator: " "))")
+                    .font(.caption.monospaced())
+                    .foregroundStyle(AppStyle.secondaryText)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(AppStyle.goldTint, in: .rect(cornerRadius: 10))
+        .padding(.horizontal, 12)
     }
 
     private var summary: some View {

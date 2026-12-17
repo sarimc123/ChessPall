@@ -12,6 +12,7 @@ final class MistakeDeckViewModel {
     private(set) var cards: [MistakeCard]
     private(set) var index = 0
     private(set) var retry: RetryViewModel?
+    private(set) var explanation: MistakeExplainer.Explanation?
     private(set) var grades: [SpacedRepetition.Grade] = []
 
     private let engine: UCIEngine
@@ -46,6 +47,7 @@ final class MistakeDeckViewModel {
 
     private func show(_ newIndex: Int) {
         index = newIndex
+        explanation = current.flatMap { MistakeExplainer.explain($0, context: context) }
         guard let card = current, let start = Position(fen: card.fen) else {
             retry = nil
             return
