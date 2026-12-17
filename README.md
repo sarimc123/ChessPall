@@ -23,35 +23,47 @@
 
 Everything runs on your Mac. No account, no cloud, no subscription.
 
-## Requirements
+## Download (easiest)
 
-- A Mac with Apple silicon (M1 or newer) running macOS 26 or later
-- **Xcode** (free): install it from the App Store, then open it once so it finishes setting up
-- About 1 GB of free space
+1. Download **[ChessPall.zip](https://github.com/sarimc123/ChessPall/releases/latest/download/ChessPall.zip)** (Mac with Apple silicon, macOS 26 or later).
+2. Open the zip and drag **ChessPall** into your **Applications** folder.
+3. Open ChessPall. The first time, macOS says it can't check the app because it isn't from the App Store. Click **Done**, then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. You only do this once.
+4. In **Settings**, enter your Chess.com and/or Lichess username. Your games download and get analyzed automatically.
+5. In **Train**, click **Download puzzles** (one time).
 
-## Install
+Stockfish is built in, so there's nothing else to install.
 
-Open **Terminal** (press ⌘ Space, type `Terminal`, press Return) and paste these commands one at a time.
+<details>
+<summary>Prefer Terminal for step 3?</summary>
 
-**1. Install Homebrew** (skip if you already have it):
+```
+xattr -dr com.apple.quarantine /Applications/ChessPall.app && open /Applications/ChessPall.app
+```
+</details>
+
+## Build from source
+
+For developers, or if you want the newest code. You need **Xcode** (free, from the App Store; open it once after installing).
+
+Open **Terminal** (⌘ Space, type `Terminal`, press Return) and paste these one at a time.
+
+**1. Install Homebrew** (skip if you have it):
 
 ```
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 ```
 
-When it finishes, follow the "Next steps" it prints (usually two lines to copy and paste).
+When it finishes, run the "Next steps" lines it prints.
 
-**2. Download ChessPall and install it:**
+**2. Download, build and install ChessPall:**
 
 ```
 git clone https://github.com/sarimc123/ChessPall.git ~/ChessPall && cd ~/ChessPall && ./Scripts/install.sh
 ```
 
-The script installs Stockfish, downloads the puzzle database (a few minutes, one time only), builds the app, copies it to your Applications folder and opens it.
+The script installs Stockfish, builds the puzzle database (a few minutes, one time), builds the app, copies it to Applications and opens it.
 
-**3. Connect your account:** in ChessPall, go to **Settings** and enter your Chess.com and/or Lichess username. Your games download automatically and get analyzed in the background.
-
-## Update
+**Update later:**
 
 ```
 cd ~/ChessPall && git pull && ./Scripts/install.sh
@@ -66,8 +78,9 @@ Your games and progress are kept.
 | `Xcode is missing` | Install Xcode from the App Store, open it once, then run the install again. |
 | `xcode-select: error` or license prompt | Run `sudo xcodebuild -license accept`, then try again. |
 | `brew: command not found` after installing Homebrew | Run the two "Next steps" lines Homebrew printed, or close and reopen Terminal. |
-| Puzzles say "set up" | Run `cd ~/ChessPall && python3 Scripts/build_puzzle_db.py` |
-| Games are not analyzed | Check Stockfish is installed: `brew install stockfish` |
+| "ChessPall can't be opened" | System Settings → Privacy & Security → **Open Anyway** (see Download step 3). |
+| Puzzle download fails | Try again later, or build them: `cd ~/ChessPall && python3 Scripts/build_puzzle_db.py` |
+| Games are not analyzed (source build) | Check Stockfish is installed: `brew install stockfish` |
 
 ## Your data
 
@@ -75,7 +88,7 @@ Everything lives in `~/Library/Application Support/ChessPall/`. To move it to an
 
 ## For developers
 
-Open `ChessPall.xcodeproj` in Xcode and press ⌘R to run, ⌘U to test. Code layout, decisions and the roadmap are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
+Open `ChessPall.xcodeproj` in Xcode and press ⌘R to run, ⌘U to test. To publish a release (app with Stockfish inside + puzzle database) run `./Scripts/make_release.sh 1.0`. Code layout, decisions and the roadmap are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 
 ## Credits
 

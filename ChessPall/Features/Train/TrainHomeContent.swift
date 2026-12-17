@@ -184,17 +184,6 @@ struct TrainHomeContent: View {
     }
 
     private var setupCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Set up puzzles (one time)").font(.title3.weight(.black))
-            Text("Run these in Terminal. It downloads the Lichess puzzle file (about 280 MB) and builds a local database.")
-                .foregroundStyle(AppStyle.secondaryText)
-            Text("brew install zstd\ncd ~/Developer/ChessPall && python3 Scripts/build_puzzle_db.py")
-                .font(.system(.callout, design: .monospaced))
-                .textSelection(.enabled)
-                .padding(10)
-                .background(AppStyle.pageBackground, in: .rect(cornerRadius: 8))
-            Button("Check again") { installed = PuzzleStore.isInstalled }.appSecondaryButton()
-        }
-        .appCard()
+        PuzzleSetupCard(installed: $installed)
     }
 }
