@@ -5,11 +5,21 @@ nonisolated struct TacticContext {
     let move: Move
     let before: AttackMap
     let after: AttackMap
+    let afterPosition: Position
 
     init(move: Move, before: Position, after: Position) {
         self.move = move
         self.before = AttackMap(before)
         self.after = AttackMap(after)
+        self.afterPosition = after
+    }
+
+    var givesCheck: Bool { move.checkState != .none }
+    var isCapture: Bool { before.piece(at: move.end).map { $0.color == opponent } ?? false }
+
+    /// Some legal reply captures the moved piece (legal moves, so pins and checks count).
+    var replyCanTakeMovedPiece: Bool {
+        BoardMoves.allMoves(in: afterPosition).contains { String($0.dropFirst(2).prefix(2)) == move.end.notation }
     }
 
     var mover: Piece.Color { move.piece.color }

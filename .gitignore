@@ -11,3 +11,4 @@ ChessPall/Resources/Engine/stockfish
 *.csv
 *.zst
 Secrets.xcconfig
+Scripts/detector-report/

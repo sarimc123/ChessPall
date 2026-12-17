@@ -74,7 +74,9 @@ nonisolated struct MotifTag: Codable, Sendable, Equatable {
         case .fork:
             return "a fork: \(f.moveSAN) hits \(f.targets.joined(separator: " and "))"
         case .pin:
-            return "a pin: \(f.moveSAN) pins the \(first) to the \(second)"
+            return f.piece == PinDetector.usesPin
+                ? "a pin: the \(first) is pinned to the king, so \(f.moveSAN) works"
+                : "a pin: \(f.moveSAN) pins the \(first) to the \(second)"
         case .skewer:
             return "a skewer: \(f.moveSAN) hits the \(first), then the \(second)"
         case .discoveredAttack:

@@ -75,28 +75,36 @@ struct DetectorAccuracyTests {
 
     @Test(arguments: [Motif.fork, .pin, .skewer, .hangingPiece, .discoveredAttack])
     func detectorFindsTheme(_ motif: Motif) async throws {
-        let puzzles = try await PuzzleStore().puzzles(theme: motif.rawValue, around: 1500, excluding: [], count: 100)
+        let puzzles = try await PuzzleStore().puzzles(theme: motif.rawValue, around: 1500, excluding: [], count: 300)
         var hits = 0
+        var misses: [String] = []
         for puzzle in puzzles {
             guard var position = puzzle.setup()?.position else { continue }
+            var found = false
             // Any of your moves in the solution showing the motif counts (forks often come after a sacrifice).
             for (i, uci) in puzzle.solution.enumerated() {
                 guard let step = BoardMoves.play(uci: uci, in: position) else { break }
                 if i % 2 == 0, TacticTagger.findings(move: step.move, before: position, after: step.position)
                     .contains(where: { $0.motif == motif }) {
                     hits += 1
+                    found = true
                     break
                 }
                 position = step.position
             }
+            if !found {
+                misses.append("\(puzzle.id)\t\(puzzle.fen)\t\(puzzle.moves.joined(separator: " "))\t\(puzzle.themes.joined(separator: " "))")
+            }
         }
         let rate = Double(hits) / Double(max(1, puzzles.count))
-        print("[DetectorAccuracy] \(motif.rawValue): \(hits)/\(puzzles.count) = \(Int((rate * 100).rounded()))%")
+        let summary = "[DetectorAccuracy] \(motif.rawValue): \(hits)/\(puzzles.count) = \(Int((rate * 100).rounded()))%"
+        print(summary)
+        DetectorReport.write(motif.rawValue, summary: summary, misses: misses)
         #expect(rate >= 0.9, "\(motif.rawValue): found in \(hits) of \(puzzles.count) puzzles")
     }
 
     @Test func backRankMates() async throws {
-        let puzzles = try await PuzzleStore().puzzles(theme: "backRankMate", around: 1500, excluding: [], count: 100)
+        let puzzles = try await PuzzleStore().puzzles(theme: "backRankMate", around: 1500, excluding: [], count: 300)
         var hits = 0
         for puzzle in puzzles {
             guard let setup = puzzle.setup() else { continue }
@@ -107,7 +115,21 @@ struct DetectorAccuracyTests {
             }
         }
         let rate = Double(hits) / Double(max(1, puzzles.count))
-        print("[DetectorAccuracy] backRankMate: \(hits)/\(puzzles.count) = \(Int((rate * 100).rounded()))%")
+        let summary = "[DetectorAccuracy] backRankMate: \(hits)/\(puzzles.count) = \(Int((rate * 100).rounded()))%"
+        print(summary)
+        DetectorReport.write("backRankMate", summary: summary, misses: [])
         #expect(rate >= 0.9, "backRankMate: found in \(hits) of \(puzzles.count) puzzles")
+    }
+}
+
+/// Writes each detector's rate and missed puzzles to Scripts/detector-report/<motif>.txt (git-ignored),
+/// so misses can be studied without copying test logs.
+enum DetectorReport {
+    static func write(_ name: String, summary: String, misses: [String]) {
+        let folder = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Scripts/detector-report", directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let text = ([summary, "id\tfen\tmoves\tthemes"] + misses).joined(separator: "\n") + "\n"
+        try? text.write(to: folder.appending(path: "\(name).txt"), atomically: true, encoding: .utf8)
     }
 }
