@@ -57,6 +57,9 @@ enum BackupService {
             .init(weekStart: $0.weekStart, createdAt: $0.createdAt, analyzedAtCreation: $0.analyzedAtCreation,
                   focusData: $0.focusData)
         }
+        file.openingStudies = try context.fetch(FetchDescriptor<OpeningStudy>()).map {
+            .init(lineID: $0.lineID, name: $0.name, drills: $0.drills, perfect: $0.perfect, lastPlayed: $0.lastPlayed)
+        }
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -177,6 +180,19 @@ enum BackupService {
                 let row = TrainingPlan(weekStart: p.weekStart, analyzedAtCreation: p.analyzedAtCreation, focus: [])
                 row.createdAt = p.createdAt
                 row.focusData = p.focusData
+                context.insert(row)
+            }
+            count(isNew)
+        }
+
+        let studied = Set(try context.fetch(FetchDescriptor<OpeningStudy>()).map(\.lineID))
+        for o in file.openingStudies ?? [] {
+            let isNew = !studied.contains(o.lineID)
+            if isNew {
+                let row = OpeningStudy(lineID: o.lineID, name: o.name)
+                row.drills = o.drills
+                row.perfect = o.perfect
+                row.lastPlayed = o.lastPlayed
                 context.insert(row)
             }
             count(isNew)

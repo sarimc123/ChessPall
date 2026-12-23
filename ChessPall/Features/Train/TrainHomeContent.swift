@@ -38,8 +38,8 @@ struct TrainHomeContent: View {
                          title: "My mistakes", subtitle: "\(deck.total) cards from your games",
                          number: "\(deck.due)", unit: "due") { onRequest(.mistakes(tag: nil)) }
                     tile(icon: "book.closed.fill", color: AppStyle.gold, tint: AppStyle.goldTint,
-                         title: "Openings", subtitle: "\(choices.filter(\.asWhite).count) positions as White · \(choices.filter { !$0.asWhite }.count) as Black",
-                         number: "\(openingDue)", unit: "lines due") { onRequest(.openings) }
+                         title: "Openings", subtitle: "Learn and drill any opening · \(choices.count) repertoire moves",
+                         number: "\(openingDue)", unit: "lines due") { onRequest(.openingLibrary) }
                     tile(icon: "flag.checkered", color: AppStyle.blue, tint: AppStyle.blueTint,
                          title: "Endgames", subtitle: "Lucena, Philidor, opposition, mates",
                          number: "\(endgameProgress.filter(\.isMastered).count)/\(endgameCount)", unit: "mastered") { onRequest(.endgames) }

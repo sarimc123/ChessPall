@@ -20,6 +20,7 @@ struct TrainHomeView: View {
         case openingDrill(OpeningDrillViewModel)
         case endgames
         case learn
+        case library
     }
 
     var body: some View {
@@ -35,7 +36,7 @@ struct TrainHomeView: View {
                             onExit: { close() })
                     .id(ObjectIdentifier(session))
             case .openings(let openings):
-                OpeningsView(viewModel: openings, onDone: { close() }, onDrill: { white in
+                OpeningsView(viewModel: openings, onDone: { openings.cancel(); start(.library) }, onDrill: { white in
                     start(.openingDrill(OpeningDrillViewModel(title: "Drill: as \(white ? "White" : "Black")",
                                                               context: context, color: white)))
                 })
@@ -45,6 +46,9 @@ struct TrainHomeView: View {
                 OpeningDrillView(viewModel: drill) { close() }.id(ObjectIdentifier(drill))
             case .learn:
                 LearnHomeView { close() }
+            case .library:
+                OpeningLibraryView(onDone: { close() }, onRepertoire: { handle(.openings) },
+                                   onDrillRepertoire: { handle(.openingDrill) })
             case nil:
                 home
             }
@@ -80,6 +84,8 @@ struct TrainHomeView: View {
             start(.endgames)
         case .learn:
             start(.learn)
+        case .openingLibrary:
+            start(.library)
         case .openingDrill:
             start(.openingDrill(OpeningDrillViewModel(context: context)))
         case .openings:

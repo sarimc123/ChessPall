@@ -8,7 +8,7 @@ struct BackupTests {
 
     private func makeContext() throws -> ModelContext {
         let schema = Schema([GameRecord.self, TrainingPlan.self, PuzzleAttempt.self, MistakeCard.self,
-                             SessionLog.self, RepertoireChoice.self, EndgameProgress.self])
+                             SessionLog.self, RepertoireChoice.self, EndgameProgress.self, OpeningStudy.self])
         let container = try ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         return ModelContext(container)
     }

@@ -15,6 +15,7 @@ final class AppNavigator {
         case openingDrill
         case endgames
         case learn
+        case openingLibrary
     }
 
     var sidebar: SidebarItem? = .today

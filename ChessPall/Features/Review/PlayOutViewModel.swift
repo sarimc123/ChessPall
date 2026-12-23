@@ -24,10 +24,11 @@ final class PlayOutViewModel: Identifiable {
     private let engine: UCIEngine
     private var task: Task<Void, Never>?
 
-    init(start: Position, engine: UCIEngine, elo: Int) {
+    /// `playerIsWhite` nil = you play the side to move. If it's Stockfish's turn, call `begin()`.
+    init(start: Position, engine: UCIEngine, elo: Int, playerIsWhite: Bool? = nil) {
         self.start = start
         self.position = start
-        self.playerIsWhite = start.sideToMove == .white
+        self.playerIsWhite = playerIsWhite ?? (start.sideToMove == .white)
         self.engine = engine
         self.elo = elo
     }
@@ -57,6 +58,13 @@ final class PlayOutViewModel: Identifiable {
         sans = []
         clearSelection()
         status = .yourMove
+        begin()
+    }
+
+    /// Lets Stockfish make the first move when the start position is its turn.
+    func begin() {
+        guard status == .yourMove, (position.sideToMove == .white) != playerIsWhite else { return }
+        engineMove()
     }
 
     func resign() {
@@ -82,6 +90,10 @@ final class PlayOutViewModel: Identifiable {
             status = .yourMove
             return
         }
+        engineMove()
+    }
+
+    private func engineMove() {
         status = .thinking
         let fen = position.fen, strength = elo
         task = Task { [weak self] in

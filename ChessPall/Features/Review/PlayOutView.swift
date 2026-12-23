@@ -20,7 +20,10 @@ struct PlayOutView: View {
         }
         .background(AppStyle.pageBackground)
         .frame(minWidth: 900, minHeight: 620)
-        .onAppear { viewModel.elo = savedElo }
+        .onAppear {
+            viewModel.elo = savedElo
+            viewModel.begin()
+        }
         .onChange(of: viewModel.elo) { _, elo in savedElo = elo }
         .onDisappear { viewModel.cancel() }
     }

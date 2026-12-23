@@ -13,6 +13,7 @@ nonisolated struct BackupFile: Codable, Sendable {
     var sessions: [Session] = []
     var endgames: [EndgameRow] = []
     var plans: [Plan] = []
+    var openingStudies: [Study]? = []      // added after format 1 shipped; optional so old files still load
 
     struct Game: Codable, Sendable {
         var id, source, pgn, white, black, myColor, result, timeControl, timeClass: String
@@ -71,6 +72,12 @@ nonisolated struct BackupFile: Codable, Sendable {
         var endgameID: String
         var attempts, solved: Int
         var bestMistakes: Int?
+        var lastPlayed: Date
+    }
+
+    struct Study: Codable, Sendable {
+        var lineID, name: String
+        var drills, perfect: Int
         var lastPlayed: Date
     }
 
